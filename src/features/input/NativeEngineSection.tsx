@@ -104,6 +104,10 @@ export function NativeEngineSection() {
             {split && "Con entrada y salida en sistemas distintos (p. ej. interfaz por ASIO y parlantes de la PC por WASAPI) se añade algo de retraso. "}
             Al pulsar los auriculares de una pista te oirás por aquí.
           </p>
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground/70">
+            <img src="/asio-compatible-logo.svg" alt="ASIO Compatible" width={32} height={30} />
+            <p>ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
+          </div>
         </>
       )}
     </section>

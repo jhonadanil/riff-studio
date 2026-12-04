@@ -8,6 +8,12 @@ DAW de escritorio enfocado en rock: amplis, pedales y batería gratis integrados
 
 Software propietario, con todos los derechos reservados: la app es gratuita, pero el código no es de uso libre. Ver [LICENSE](LICENSE).
 
+## Marcas
+
+ASIO® is a registered trademark of Steinberg Media Technologies GmbH. VST is a registered trademark of Steinberg Media Technologies GmbH.
+
+<img src="public/asio-compatible-logo.svg" alt="ASIO Compatible" width="64">
+
 ## Stack
 
 | Capa | Tecnología | Para qué |
