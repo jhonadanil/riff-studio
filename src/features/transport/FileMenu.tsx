@@ -15,7 +15,7 @@ import { exportWav, newProject, openProject, saveProject, saveProjectAs } from "
 import { clearRecent, useRecentProjects } from "@/project/recent";
 import { HelpMenu } from "./HelpMenu";
 
-export function FileMenu({ onImportAudio }: { onImportAudio: () => void }) {
+export function FileMenu({ onImportAudio, importTarget }: { onImportAudio: () => void; importTarget?: string }) {
   const recent = useRecentProjects();
 
   return (
@@ -51,14 +51,14 @@ export function FileMenu({ onImportAudio }: { onImportAudio: () => void }) {
             Guardar
             <MenubarShortcut>Ctrl+S</MenubarShortcut>
           </MenubarItem>
-          <MenubarItem onSelect={saveProjectAs}>
+          <MenubarItem onSelect={() => saveProjectAs()}>
             Guardar como…
             <MenubarShortcut>Ctrl+Mayús+S</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem onSelect={onImportAudio}>
             <FileAudio />
-            Importar audio…
+            {importTarget ? `Importar audio a «${importTarget}»…` : "Importar audio…"}
             <MenubarShortcut>Ctrl+I</MenubarShortcut>
           </MenubarItem>
           <MenubarItem onSelect={exportWav}>

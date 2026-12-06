@@ -1,5 +1,5 @@
 import { message, open, save } from "@tauri-apps/plugin-dialog";
-import { exists, mkdir, readFile, readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { exists, mkdir, readFile, readTextFile, rename, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { dirname, join } from "@tauri-apps/api/path";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { toast } from "sonner";
@@ -53,6 +53,34 @@ async function restorePlugins(chains: Record<string, unknown[]>) {
 
 export const projectName = (path: string | null) =>
   path ? path.split(/[\\/]/).pop()!.replace(/\.riff$/i, "") : "Sin título";
+
+/**
+ * Cambia el nombre del proyecto, que es el del archivo .riff. Audio/ y Video/ no dependen de él,
+ * así que basta con renombrar ese archivo. Si aún no está guardado, pregunta dónde guardarlo.
+ */
+export async function renameProject(name: string): Promise<boolean> {
+  const clean = name.replace(/[\\/:*?"<>|]/g, "").replace(/\.riff$/i, "").trim().replace(/[. ]+$/, "");
+  const { projectPath } = useProject.getState();
+  if (!clean) return false;
+  if (!projectPath) return saveProjectAs(clean);
+  if (clean === projectName(projectPath)) return true;
+  try {
+    const target = await join(await dirname(projectPath), `${clean}.riff`);
+    if (await exists(target)) {
+      toast.error("Ya hay un proyecto con ese nombre", { description: target });
+      return false;
+    }
+    await rename(projectPath, target);
+    useProject.getState().setProjectPath(target);
+    removeRecent(projectPath);
+    addRecent(target);
+    return true;
+  } catch (err) {
+    console.error(err);
+    toast.error("No se pudo cambiar el nombre", { description: errorText(err) });
+    return false;
+  }
+}
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -175,10 +203,10 @@ export async function saveProject(): Promise<boolean> {
   return projectPath ? writeProject(projectPath) : saveProjectAs();
 }
 
-export async function saveProjectAs(): Promise<boolean> {
+export async function saveProjectAs(suggested?: string): Promise<boolean> {
   const path = await save({
     title: "Guardar proyecto",
-    defaultPath: `${projectName(useProject.getState().projectPath)}.riff`,
+    defaultPath: `${suggested ?? projectName(useProject.getState().projectPath)}.riff`,
     filters: [{ name: "Proyecto de Riff Studio", extensions: ["riff"] }],
   });
   if (!path) return false;

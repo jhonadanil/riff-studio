@@ -164,6 +164,8 @@ type ProjectState = {
   /** Sustituye el proyecto entero (nuevo o abierto desde disco). */
   loadProject: (data: ProjectData, path: string | null) => void;
   markSaved: (path: string) => void;
+  /** Cambia solo la ruta (el archivo se renombró), sin tocar si hay cambios sin guardar. */
+  setProjectPath: (path: string) => void;
 
   setBpm: (bpm: number) => void;
   setTimeSig: (sig: TimeSig) => void;
@@ -295,6 +297,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     suppressDirty = false;
   },
   markSaved: (projectPath) => set({ projectPath, dirty: false }),
+  setProjectPath: (projectPath) => set({ projectPath }),
 
   setBpm: (bpm) => set({ bpm }),
   setTimeSig: (timeSig) => set({ timeSig }),

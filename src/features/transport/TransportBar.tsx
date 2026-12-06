@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { Circle, FileAudio, Hourglass, Magnet, Pause, Play, Redo2, Repeat, SkipBack, Timer, Undo2, Video } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Circle, Hourglass, Magnet, Pause, Play, Redo2, Repeat, SkipBack, Timer, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +20,7 @@ import * as engine from "@/audio/engine";
 import { importAudioFiles } from "@/features/tracks/importAudio";
 import { togglePlay } from "@/features/shortcuts";
 import { countInRemaining, toggleRecord, useRecorder } from "@/audio/recorder";
-import { projectName } from "@/project/projectFile";
+import { projectName, renameProject } from "@/project/projectFile";
 import { cn } from "@/lib/utils";
 import { FileMenu } from "./FileMenu";
 import { InputButton } from "@/features/input/InputDialog";
@@ -64,11 +64,8 @@ export function TransportBar() {
     <header className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b px-4">
       {/* Izquierda: proyecto */}
       <div className="flex min-w-0 items-center gap-2">
-        <FileMenu onImportAudio={() => fileInput.current?.click()} />
-        <span className="min-w-0 truncate text-sm text-muted-foreground" title={s.projectPath ?? undefined}>
-          {projectName(s.projectPath)}
-          {s.dirty && <span aria-label="cambios sin guardar"> •</span>}
-        </span>
+        <FileMenu onImportAudio={() => fileInput.current?.click()} importTarget={target?.name} />
+        <ProjectTitle path={s.projectPath} dirty={s.dirty} />
         <div className="ml-1 flex items-center">
           <Tip label="Deshacer (Ctrl+Z)">
             <Button variant="ghost" size="icon-sm" onClick={s.undo} disabled={!s.past.length} aria-label="Deshacer">
@@ -188,12 +185,6 @@ export function TransportBar() {
             e.target.value = "";
           }}
         />
-        <Tip label={target ? `Se importa en la pista «${target.name}» (selecciona otra pista para cambiarla), donde está el cursor` : "Importar audio"}>
-          <Button variant="outline" onClick={() => fileInput.current?.click()} className="h-9 max-w-64 px-4">
-            <FileAudio />
-            <span className="truncate">{target ? `Importar a «${target.name}»` : "Importar audio"}</span>
-          </Button>
-        </Tip>
         <SettingsMenu />
       </div>
     </header>
@@ -283,5 +274,54 @@ function TimeDisplay() {
       className="flex h-11 min-w-44 items-center justify-center rounded-full bg-muted px-5 text-[15px] font-medium whitespace-pre tabular-nums"
       aria-label="Posición"
     />
+  );
+}
+
+/** Nombre del proyecto en la barra: clic para cambiarlo (renombra el archivo .riff). */
+function ProjectTitle({ path, dirty }: { path: string | null; dirty: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const done = useRef(false);
+
+  const finish = async (commit: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    setEditing(false);
+    if (commit) await renameProject(text);
+  };
+
+  if (editing) {
+    return (
+      <Input
+        autoFocus
+        value={text}
+        aria-label="Nombre del proyecto"
+        className="h-7 w-56 text-sm"
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => finish(true)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Enter") finish(true);
+          if (e.key === "Escape") finish(false);
+        }}
+      />
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="min-w-0 truncate rounded px-1.5 py-0.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+      title={path ? `${path}
+Clic para cambiar el nombre` : "Clic para ponerle nombre y guardarlo"}
+      onClick={() => {
+        done.current = false;
+        setText(path ? projectName(path) : "");
+        setEditing(true);
+      }}
+    >
+      {projectName(path)}
+      {dirty && <span aria-label="cambios sin guardar"> •</span>}
+    </button>
   );
 }
