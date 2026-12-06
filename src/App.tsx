@@ -7,6 +7,8 @@ import { TransportBar } from "@/features/transport/TransportBar";
 import { TrackList } from "@/features/tracks/TrackList";
 import { Mixer } from "@/features/mixer/Mixer";
 import { PianoRoll } from "@/features/pianoroll/PianoRoll";
+import { CameraPanel } from "@/features/camera/CameraPanel";
+import { useCamera } from "@/video/camera";
 import { useProject } from "@/store/project";
 import { cn } from "@/lib/utils";
 import { useShortcuts } from "@/features/shortcuts";
@@ -25,12 +27,13 @@ function Shell() {
   useShortcuts();
   useAppWindow();
   useNativeTheme();
+  const cameraOpen = useCamera((c) => c.open);
 
   return (
     <TooltipProvider>
       <div className="flex h-screen flex-col bg-background text-foreground">
         <TransportBar />
-        <ResizablePanelGroup orientation="vertical" className="flex-1">
+        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="65%" minSize="20%">
             <TrackList />
           </ResizablePanel>
@@ -40,6 +43,8 @@ function Shell() {
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
+      {/* La cámara flota sobre la app y solo existe mientras está encendida */}
+      {cameraOpen && <CameraPanel />}
       <Toaster />
     </TooltipProvider>
   );

@@ -28,3 +28,6 @@ dist-ssr
 
 # Roadmap privado: solo en local
 ROADMAP.md
+
+# ffmpeg (sidecar): se descarga con scripts/fetch-ffmpeg.ps1
+src-tauri/binaries/

@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { toast } from "sonner";
 import { beatSeconds, useProject } from "@/store/project";
 import * as engine from "./engine";
+import { beginVideo, cancelVideo, finishVideo, type FinishedVideo } from "@/video/videoRecorder";
 import { invoke } from "@tauri-apps/api/core";
 import { inputNode, recordingLatencyMs, trackInput, useInput, waitForInput } from "./input";
 import {
@@ -232,6 +233,7 @@ export async function startRecording() {
       startFrame = Math.round(takes.startTime * ctx.sampleRate);
       captureFrame = startFrame + latencyFrames;
       n?.port.postMessage("start");
+      beginVideo();
       useRecorder.setState({ phase: "recording", start: engine.positionAtTime(takes.startTime) });
       return;
     }
@@ -245,6 +247,7 @@ export async function startRecording() {
     startFrame = Math.round(takes.startTime * ctx.sampleRate);
     captureFrame = startFrame + latencyFrames;
     n?.port.postMessage("start"); // lo anterior a startFrame se descarta al final
+    beginVideo(); // la imagen también incluye la cuenta previa; se alinea con takes.startTime al terminar
     if (beats) cancelCountIn = engine.countIn(t0, beats, beatSec);
     useRecorder.setState({ phase: beats ? "countin" : "recording", start: from });
 
@@ -275,6 +278,7 @@ function abort() {
   cancelCountIn?.();
   cancelCountIn = null;
   node?.port.postMessage("stop");
+  cancelVideo();
   stopLiveMidi();
   stopLivePeaks();
   if (native.midiTracks.length) void invoke("midi_record_stop").catch(() => null);
@@ -303,6 +307,8 @@ export async function stopRecording() {
     return;
   }
 
+  // La imagen para ahora mismo; se recoge más abajo, cuando ya están los clips
+  const videoDone = finishVideo();
   useRecorder.setState({ phase: "finishing" });
   cancelCountIn?.();
   cancelCountIn = null;
@@ -315,10 +321,12 @@ export async function stopRecording() {
   }
   engine.setRecordingMode(false);
   checkpointed = false;
+  const knownClips = new Set(useProject.getState().clips.map((c) => c.id));
   const take = useProject.getState().clips.filter((c) => /^Toma \d+$/.test(c.name)).length + 1;
   await finishMidi(start, stopTime, take, checkpointOnce);
   const wet = await finishWet(stopTime);
   stopLivePeaks();
+  const video = await videoDone;
 
   // Lo que suena hasta stopTime entra `latencia` más tarde: se toma ese mismo tramo desplazado
   const stopFrame = Math.round(stopTime * ctx.sampleRate);
@@ -348,6 +356,7 @@ export async function stopRecording() {
   }
   if (!audio) {
     // Solo MIDI o solo con efectos: el cursor vuelve a donde empezó la toma
+    attachVideo(knownClips, video);
     engine.seek(start);
     return;
   }
@@ -385,7 +394,22 @@ export async function stopRecording() {
     });
   }
   // El cursor vuelve a donde empezó la toma, listo para escucharla
+  attachVideo(knownClips, video);
   engine.seek(start);
+}
+
+/**
+ * Pone el vídeo de la toma en todos los clips que ha creado (una toma puede dejar un clip por pista).
+ *
+ * Lo que tocas llega a la línea de tiempo con la latencia de salida: el segundo `p` de la toma es lo
+ * que oías en el instante `takes.startTime + salida + p`, y eso es lo que tu cara hacía en la imagen.
+ */
+function attachVideo(known: Set<string>, video: FinishedVideo | null) {
+  if (!video) return;
+  const outputMs = useInput.getState().latency?.output ?? 0;
+  const offset = takes.startTime + outputMs / 1000 - video.startedAt;
+  const mine = useProject.getState().clips.filter((c) => !known.has(c.id));
+  for (const c of mine) useProject.getState().updateClip(c.id, { video: { id: video.id, offset } });
 }
 
 /** Junta los bloques recibidos en un AudioBuffer de [from, to) muestras. */

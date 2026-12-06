@@ -5,6 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import * as engine from "@/audio/engine";
 import { emptyProject, useProject, type ProjectData } from "@/store/project";
+import { getVideo, hasVideo, loadVideo } from "@/video/videoStore";
 import { addRecent, removeRecent } from "./recent";
 
 /**
@@ -15,6 +16,7 @@ import { addRecent, removeRecent } from "./recent";
  */
 const FORMAT_VERSION = 1;
 const AUDIO_DIR = "Audio";
+const VIDEO_DIR = "Video";
 
 export type RiffFile = ProjectData & {
   /** Solo en la copia de recuperación: dónde estaba guardado el proyecto. */
@@ -23,6 +25,8 @@ export type RiffFile = ProjectData & {
   version: number;
   /** bufferId -> nombre de archivo dentro de Audio/ */
   audio: Record<string, string>;
+  /** id de vídeo -> nombre de archivo dentro de Video/ (la imagen de la cámara de cada toma). */
+  video?: Record<string, string>;
   /** Plugins VST3 de cada pista (id de pista -> cadena con su estado). */
   plugins?: Record<string, unknown[]>;
 };
@@ -123,7 +127,22 @@ async function readProject(path: string, savedAs: (file: RiffFile) => string | n
     }
   }
 
-  const clips = file.clips.filter((c) => c.midi || engine.hasBuffer(c.bufferId));
+  // Los vídeos que falten no quitan el clip: se queda con su audio
+  const videoDir = await join(await dirname(path), VIDEO_DIR);
+  let missingVideos = 0;
+  for (const [id, fileName] of Object.entries(file.video ?? {})) {
+    if (hasVideo(id)) continue;
+    try {
+      loadVideo(id, await readFile(await join(videoDir, fileName)), fileName.split(".").pop() ?? "webm");
+    } catch {
+      missingVideos++;
+    }
+  }
+  if (missingVideos) toast.warning(`Faltan ${missingVideos} vídeo(s)`, { description: `No se encontraron en ${videoDir}.` });
+
+  const clips = file.clips
+    .filter((c) => c.midi || engine.hasBuffer(c.bufferId))
+    .map((c) => (c.video && !hasVideo(c.video.id) ? { ...c, video: undefined } : c));
   const projectPath = savedAs(file);
   stopPlayback();
   useProject.getState().loadProject(
@@ -186,6 +205,19 @@ export async function buildProjectFile(dir: string, plugins = () => invoke<Recor
     audio[bufferId] = fileName;
   }
 
+  // Solo los vídeos que usa algún clip
+  const video: Record<string, string> = {};
+  const videoIds = new Set(s.clips.flatMap((c) => (c.video ? [c.video.id] : [])));
+  if (videoIds.size) await mkdir(await join(dir, VIDEO_DIR), { recursive: true });
+  for (const id of videoIds) {
+    const v = getVideo(id);
+    if (!v) continue;
+    const fileName = `${id}.${v.ext}`;
+    const filePath = await join(dir, VIDEO_DIR, fileName);
+    if (!(await exists(filePath))) await writeFile(filePath, new Uint8Array(await v.blob.arrayBuffer()));
+    video[id] = fileName;
+  }
+
   const file: RiffFile = {
     format: "riff",
     version: FORMAT_VERSION,
@@ -198,6 +230,7 @@ export async function buildProjectFile(dir: string, plugins = () => invoke<Recor
     loop: s.loop,
     loopEnabled: s.loopEnabled,
     audio,
+    video,
     plugins: await plugins(),
   };
   return file;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Circle, FileAudio, Hourglass, Magnet, Pause, Play, Redo2, Repeat, SkipBack, Timer, Undo2 } from "lucide-react";
+import { Circle, FileAudio, Hourglass, Magnet, Pause, Play, Redo2, Repeat, SkipBack, Timer, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ import { projectName } from "@/project/projectFile";
 import { cn } from "@/lib/utils";
 import { FileMenu } from "./FileMenu";
 import { InputButton } from "@/features/input/InputDialog";
+import { toggleCamera, useCamera } from "@/video/camera";
 import { SettingsMenu } from "@/features/theme/ThemeMenu";
 
 /** Envuelve un control con un tooltip que muestra su nombre y atajo. */
@@ -40,6 +41,7 @@ export function TransportBar() {
   const s = useProject();
   const phase = useRecorder((r) => r.phase);
   const recording = phase !== "idle";
+  const cameraOpen = useCamera((c) => c.open);
   const fileInput = useRef<HTMLInputElement>(null);
 
   // El audio importado va a la pista seleccionada (o a la primera si no hay ninguna)
@@ -162,6 +164,17 @@ export function TransportBar() {
         </div>
 
         <InputButton />
+
+        <Tip label={cameraOpen ? "Cerrar la cámara" : "Abrir la cámara (grabar covers)"}>
+          <Toggle
+            className={cn(pillToggle, "bg-muted")}
+            pressed={cameraOpen}
+            onPressedChange={toggleCamera}
+            aria-label="Cámara"
+          >
+            <Video />
+          </Toggle>
+        </Tip>
 
         <input
           ref={fileInput}

@@ -78,6 +78,12 @@ export type Clip = {
   /** Fundido de entrada y de salida (s). */
   fadeIn?: number;
   fadeOut?: number;
+  /**
+   * Vídeo de la cámara grabado con la toma (archivo en Video/). `offset` es el segundo del vídeo
+   * que corresponde al segundo 0 del audio original del clip (puede ser negativo si la imagen
+   * empezó después que la toma). Al recortar o dividir el clip el vídeo se queda como está.
+   */
+  video?: { id: string; offset: number };
 };
 
 export type LoopRegion = { start: number; end: number };

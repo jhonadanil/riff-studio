@@ -14,6 +14,10 @@ ASIO® is a registered trademark of Steinberg Media Technologies GmbH. VST is a 
 
 <img src="public/asio-compatible-logo.svg" alt="ASIO Compatible" width="64">
 
+## Software de terceros
+
+Riff Studio incluye [FFmpeg](https://ffmpeg.org) (compilación LGPL, sin componentes GPL) como programa aparte, para unir el vídeo y el audio de una toma al exportarla. FFmpeg es un proyecto de sus autores, con licencia [LGPL 2.1 o posterior](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html); su licencia va en el instalador (`FFMPEG-LICENSE.txt`). Las compilaciones usadas son las de [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) y su código fuente está en [ffmpeg.org](https://ffmpeg.org/download.html). Se descarga con `scripts/fetch-ffmpeg.ps1` (hay que ejecutarlo una vez antes de compilar).
+
 ## Stack
 
 | Capa | Tecnología | Para qué |

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { create } from "zustand";
-import { Copy, CopyPlus, Gauge, Music2, Scissors, Trash2, Waves } from "lucide-react";
+import { Clapperboard, Copy, CopyPlus, Gauge, Music2, Scissors, Trash2, Waves } from "lucide-react";
 import { toast } from "sonner";
 import {
   ContextMenu,
@@ -17,6 +17,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { clipPeak, getPeaks, position } from "@/audio/engine";
+import { exportTake, hasTakeVideo } from "@/video/exportTake";
 import { snapTime, useProject, type Clip, type MidiNote } from "@/store/project";
 import { cn } from "@/lib/utils";
 
@@ -339,6 +340,12 @@ export function ClipView({ clip, color, pxPerSec }: Props) {
               Quitar fundidos
             </ContextMenuItem>
           </>
+        )}
+        {hasTakeVideo(clip) && (
+          <ContextMenuItem onSelect={() => exportTake(clip)}>
+            <Clapperboard />
+            Exportar toma con vídeo…
+          </ContextMenuItem>
         )}
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onSelect={() => useProject.getState().removeClips(selectedOrThis(clip.id))}>

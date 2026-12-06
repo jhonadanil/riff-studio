@@ -1,4 +1,4 @@
-import { AudioLines, Headphones, HeadphoneOff, RotateCw, TriangleAlert } from "lucide-react";
+import { AudioLines, Headphones, RotateCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -17,7 +17,7 @@ const DEFAULT = "__default";
 
 /** Botón de la barra de transporte: abre los ajustes de entrada y muestra su nivel mientras está abierta. */
 export function InputButton() {
-  const { status, panelOpen, monitored, monitorMuted, nativeMonitor, setPanelOpen, setMonitorMuted } = useInput();
+  const { status, panelOpen, monitored, nativeMonitor, setPanelOpen } = useInput();
   const label =
     status === "error" ? "Entrada de audio: error" : monitored.length ? "Entrada de audio · monitorizando" : "Entrada de audio";
 
@@ -36,22 +36,6 @@ export function InputButton() {
           </Button>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant={monitorMuted ? "secondary" : "ghost"}
-            className={cn("h-9 px-2.5", monitorMuted && "text-warn")}
-            onClick={() => setMonitorMuted(!monitorMuted)}
-            aria-label={monitorMuted ? "Monitor silenciado" : "Silenciar el monitor"}
-            aria-pressed={monitorMuted}
-          >
-            {monitorMuted ? <HeadphoneOff /> : <Headphones />}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {monitorMuted ? "Monitor silenciado: no te oyes al tocar" : "Silenciar el monitor (para que no se acople con micro y parlantes)"}
-        </TooltipContent>
       </Tooltip>
       <Dialog open={panelOpen} onOpenChange={setPanelOpen}>
         <InputSettings />

@@ -406,6 +406,42 @@ export function setNativeTracks(ids: Set<string>) {
 export const clipKey = (c: Clip) =>
   `${c.trackId}|${c.start}|${c.offset}|${c.duration}|${c.bufferId}|${c.gain ?? 1}|${c.fadeIn ?? 0}|${c.fadeOut ?? 0}`;
 
+/**
+ * Audio de un clip colocado sobre el reloj de su vídeo: el WAV empieza en el segundo 0 del vídeo
+ * (con silencio delante si el audio entra más tarde, o recortado si entra antes). Lleva la ganancia
+ * y los fundidos del clip, pero no los efectos de la pista.
+ */
+export function renderClipOverVideo(clip: Clip & { video: NonNullable<Clip["video"]> }) {
+  const src = buffers.get(clip.bufferId)?.get();
+  if (!src) return undefined;
+  const sr = src.sampleRate;
+  const at = clip.video.offset + clip.offset; // segundo del vídeo en que empieza el audio audible
+  const lead = Math.max(0, at);
+  const skip = Math.max(0, -at); // parte del clip que cae antes de que empiece la imagen
+  const from = Math.round((clip.offset + skip) * sr);
+  const count = Math.max(0, Math.min(Math.round((clip.duration - skip) * sr), src.length - from));
+  if (!count) return undefined;
+  const leadSamples = Math.round(lead * sr);
+  const out = new AudioBuffer({ length: leadSamples + count, numberOfChannels: src.numberOfChannels, sampleRate: sr });
+  const gain = clip.gain ?? 1;
+  const fadeIn = (clip.fadeIn ?? 0) * sr;
+  const fadeOut = (clip.fadeOut ?? 0) * sr;
+  const total = clip.duration * sr;
+  const first = Math.round(skip * sr);
+  for (let ch = 0; ch < src.numberOfChannels; ch++) {
+    const from_ = src.getChannelData(ch);
+    const to = out.getChannelData(ch);
+    for (let i = 0; i < count; i++) {
+      const n = first + i; // muestra dentro del clip
+      let g = gain;
+      if (fadeIn && n < fadeIn) g *= n / fadeIn;
+      if (fadeOut && n > total - fadeOut) g *= Math.max(0, (total - n) / fadeOut);
+      to[leadSamples + i] = from_[from + i] * g;
+    }
+  }
+  return encodeWav(out);
+}
+
 /** Pico (0..1+) de la parte audible de un clip de audio; undefined si no hay audio. */
 export function clipPeak(clip: Clip) {
   const b = buffers.get(clip.bufferId)?.get();

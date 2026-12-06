@@ -10,6 +10,38 @@ fn open_logs() -> Result<(), String> {
     tauri_plugin_opener::reveal_item_in_dir(path).map_err(|e| e.to_string())
 }
 
+/// Une imagen y audio ya alineados en un solo archivo con ffmpeg (copia la imagen, no la recodifica).
+/// Devuelve Err("no-ffmpeg") si ffmpeg no está instalado.
+#[tauri::command]
+async fn mux_take(video: String, audio: String, out: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let webm = out.to_ascii_lowercase().ends_with(".webm");
+        // El ffmpeg que viaja con la app (junto al ejecutable); si no está, el del PATH
+        let bundled = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" })))
+            .filter(|p| p.exists());
+        let mut cmd = std::process::Command::new(bundled.unwrap_or_else(|| "ffmpeg".into()));
+        cmd.args(["-y", "-v", "error", "-i", &video, "-i", &audio, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"])
+            .args(["-c:a", if webm { "libopus" } else { "aac" }, "-b:a", "192k", &out]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // sin ventana de consola
+        }
+        let output = cmd.output().map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound { "no-ffmpeg".to_string() } else { e.to_string() }
+        })?;
+        if output.status.success() {
+            Ok(())
+        } else {
+            Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -70,6 +102,7 @@ pub fn run() {
             plugins::plugin_process,
             plugins::track_set_audio,
             open_logs,
+            mux_take,
             plugins::plugin_set_inputs,
             plugins::plugin_set_armed,
             plugins::plugin_overview,
