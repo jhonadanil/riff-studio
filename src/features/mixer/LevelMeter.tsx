@@ -70,7 +70,7 @@ export function LevelMeter({ id, label }: { id: string; label: string }) {
       />
       <div className="flex min-h-0 flex-1 gap-0.5">
         {bars.map((ref, i) => (
-          <div key={i} className="relative h-full w-1.5 overflow-hidden rounded-full bg-muted">
+          <div key={i} className="meter-leds-y relative h-full w-1.5 overflow-hidden bg-muted">
             <div ref={ref} className="absolute inset-x-0 bottom-0" />
             <div ref={holds[i]} className="absolute inset-x-0 h-px bg-foreground" />
           </div>

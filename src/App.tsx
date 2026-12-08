@@ -60,7 +60,10 @@ function BottomPanel() {
   useEffect(() => setTab(editing ? "roll" : "mixer"), [editing]);
 
   const tabClass = (on: boolean) =>
-    cn("px-3 py-1 text-xs font-medium transition-colors", on ? "text-foreground" : "text-muted-foreground hover:text-foreground");
+    cn(
+      "border-b-2 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors",
+      on ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+    );
 
   return (
     <div className="flex h-full flex-col">

@@ -86,7 +86,8 @@ function Strip({ id, name, color, volume, max = 1, pan, muted, soloed, badge, ex
   const setVolume = (v: number) => (onVolume ? onVolume(v) : onChange?.({ volume: v }));
 
   return (
-    <div className="flex h-full w-28 shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-r px-2 pt-3 pb-2">
+    <div className="relative flex h-full w-28 shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-r bg-card px-2 pt-3 pb-2">
+      <span className="absolute inset-x-3 top-0 h-0.5 shrink-0 rounded-b-full" style={{ background: color }} />
       {extra}
       {pan !== undefined && (
         <div className="flex w-full flex-col items-center gap-0.5 px-1">
@@ -163,7 +164,6 @@ function Strip({ id, name, color, volume, max = 1, pan, muted, soloed, badge, ex
         ) : (
           <span
             className="min-w-0 flex-1 truncate text-center text-xs font-medium"
-            style={{ color }}
             title={onRename ? "Doble clic para renombrar" : name}
             onDoubleClick={() => onRename && setEditing(true)}
           >

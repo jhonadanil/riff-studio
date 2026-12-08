@@ -76,6 +76,10 @@ export function ClipView({ clip, color, pxPerSec }: Props) {
       waveColor: color,
       progressColor: color,
       cursorWidth: 0,
+      // Onda en barras finas y simétricas
+      barWidth: 2,
+      barGap: 1,
+      barRadius: 2,
       interact: false,
       normalize: true,
     });
@@ -189,7 +193,7 @@ export function ClipView({ clip, color, pxPerSec }: Props) {
       <ContextMenuTrigger asChild>
         <div
           className={cn(
-            "group absolute inset-y-1 flex flex-col overflow-hidden rounded-md border select-none",
+            "group absolute inset-y-1 flex flex-col overflow-hidden rounded-lg border select-none",
             moving ? "cursor-grabbing" : "cursor-grab",
             selected && "ring-2 ring-foreground/70",
             (preview || moving) && "z-[6] shadow-lg",
@@ -198,8 +202,8 @@ export function ClipView({ clip, color, pxPerSec }: Props) {
             left: c.start * pxPerSec,
             width: widthPx,
             transform: rows ? `translateY(${rows * TRACK_H}px)` : undefined,
-            borderColor: color,
-            background: `color-mix(in oklch, ${color} 18%, transparent)`,
+            borderColor: `color-mix(in oklch, ${color} 55%, transparent)`,
+            background: `color-mix(in oklch, ${color} 10%, transparent)`,
           }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -217,8 +221,8 @@ export function ClipView({ clip, color, pxPerSec }: Props) {
           }}
         >
           <span
-            className="relative z-[1] truncate px-1.5 py-0.5 text-[11px] font-medium leading-none"
-            style={{ background: `color-mix(in oklch, ${color} 35%, transparent)` }}
+            className="relative z-[1] mt-1 ml-1.5 max-w-[calc(100%-0.75rem)] shrink-0 self-start truncate rounded px-1.5 py-0.5 text-[10px] leading-none font-semibold text-primary-foreground"
+            style={{ background: color }}
           >
             {clip.name}
             {gainDb !== 0 && <span className="ml-1 opacity-70">{`${gainDb > 0 ? "+" : "−"}${Math.abs(gainDb).toFixed(1)} dB`}</span>}

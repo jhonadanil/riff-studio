@@ -301,11 +301,11 @@ function TrackMeter({ track }: { track: Track }) {
 
   return (
     <div
-      className="pointer-events-none absolute right-2 bottom-1 left-3 h-1 overflow-hidden rounded-full bg-muted"
+      className="meter-leds-x pointer-events-none absolute right-2 bottom-1 left-3 h-1 overflow-hidden bg-muted"
       role="meter"
       aria-label={`Nivel de entrada de ${track.name}`}
     >
-      <div ref={bar} className="h-full w-0 rounded-full" />
+      <div ref={bar} className="h-full w-0" />
     </div>
   );
 }
@@ -502,7 +502,8 @@ function Ruler({ bpm, pxPerSec, width, timeAt }: { bpm: number; pxPerSec: number
           {Array.from({ length: Math.ceil(bars / every) }, (_, i) => {
             const bar = i * every;
             return (
-              <span key={bar} className="absolute bottom-0 h-full border-l border-grid-line pt-1.5 pl-1.5" style={{ left: bar * barPx }}>
+              <span key={bar} className="absolute inset-y-0 pt-1.5 pl-1.5" style={{ left: bar * barPx }}>
+                <span className="absolute bottom-0 left-0 h-2.5 w-px bg-muted-foreground/50" />
                 {bar + 1}
               </span>
             );
@@ -565,6 +566,8 @@ function Playhead({ pxPerSec, scrollRef }: { pxPerSec: number; scrollRef: React.
       ref={ref}
       className="pointer-events-none absolute bottom-0 z-[25] w-px bg-playhead"
       style={{ left: HEADER_W, top: -RULER_H }}
-    />
+    >
+      <span className="absolute top-0 -left-[5px] h-2.5 w-[11px] bg-playhead [clip-path:polygon(0_0,100%_0,100%_50%,50%_100%,0_50%)]" />
+    </div>
   );
 }

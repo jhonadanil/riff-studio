@@ -203,3 +203,11 @@
     background: transparent;
   }
 }
+
+/* Medidores partidos en segmentos, como los de un equipo */
+@utility meter-leds-y {
+  mask-image: repeating-linear-gradient(to top, #000 0 3px, transparent 3px 4px);
+}
+@utility meter-leds-x {
+  mask-image: repeating-linear-gradient(to right, #000 0 4px, transparent 4px 5px);
+}

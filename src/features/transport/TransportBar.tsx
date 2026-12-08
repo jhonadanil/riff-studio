@@ -271,7 +271,7 @@ function TimeDisplay() {
   return (
     <span
       ref={ref}
-      className="flex h-11 min-w-44 items-center justify-center rounded-full bg-muted px-5 text-[15px] font-medium whitespace-pre tabular-nums"
+      className="flex h-11 min-w-44 items-center justify-center rounded-full border bg-card px-5 font-mono text-[15px] font-medium whitespace-pre text-primary tabular-nums"
       aria-label="Posición"
     />
   );
