@@ -238,6 +238,10 @@ h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); }
 .steps strong { font-size: clamp(1.5rem, 2.8vw, 2.1rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
 .steps span { color: var(--muted-foreground); max-width: 22em; }
 
+.how { padding-top: clamp(96px, 13vw, 170px); }
+.how-lead { margin: 18px 0 32px; color: var(--muted-foreground); font-size: 1.2rem; max-width: 36em; }
+.how video { display: block; width: 100%; max-width: 1100px; height: auto; aspect-ratio: 16 / 9; background: var(--card); border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-overlay); }
+
 .features { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 6vw, 96px); padding-top: clamp(96px, 13vw, 170px); align-items: start; }
 .features-head { position: sticky; top: 96px; }
 .features-head p { margin-top: 20px; color: var(--muted-foreground); max-width: 26em; }
