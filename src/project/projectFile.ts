@@ -4,7 +4,7 @@ import { dirname, join } from "@tauri-apps/api/path";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import * as engine from "@/audio/engine";
-import { emptyProject, useProject, type ProjectData } from "@/store/project";
+import { emptyProject, useProject, type Clip, type ProjectData } from "@/store/project";
 import { getVideo, hasVideo, loadVideo } from "@/video/videoStore";
 import { addRecent, removeRecent } from "./recent";
 
@@ -12,6 +12,7 @@ import { addRecent, removeRecent } from "./recent";
  * Formato en disco:
  *   Mi canción.riff   JSON con pistas, clips y ajustes
  *   Audio/            los audios del proyecto, nombrados por su id
+ *   Video/            el vídeo de cada toma y, junto a él, su audio en WAV (mismo nombre, alineado con la imagen)
  * Varios proyectos pueden compartir carpeta (y su carpeta Audio).
  */
 const FORMAT_VERSION = 1;
@@ -217,7 +218,14 @@ export async function saveProjectAs(suggested?: string): Promise<boolean> {
  * Escribe en `dir/Audio` los audios del proyecto actual y devuelve el contenido de su archivo.
  * No toca los plugins cargados (ver `snapshotPlugins` al guardar).
  */
-export async function buildProjectFile(dir: string, plugins = () => invoke<Record<string, unknown[]>>("plugin_snapshot")) {
+/** Qué toma ya está escrita como WAV junto a su vídeo (ruta -> huella), para no reescribirla en cada guardado. */
+const writtenTakeWavs = new Map<string, string>();
+
+export async function buildProjectFile(
+  dir: string,
+  plugins = () => invoke<Record<string, unknown[]>>("plugin_snapshot"),
+  { takeWavs = true }: { takeWavs?: boolean } = {},
+) {
   const s = useProject.getState();
   const audioDir = await join(dir, AUDIO_DIR);
   await mkdir(audioDir, { recursive: true });
@@ -237,6 +245,9 @@ export async function buildProjectFile(dir: string, plugins = () => invoke<Recor
   const video: Record<string, string> = {};
   const videoIds = new Set(s.clips.flatMap((c) => (c.video ? [c.video.id] : [])));
   if (videoIds.size) await mkdir(await join(dir, VIDEO_DIR), { recursive: true });
+  // Primer clip de cada vídeo: de él sale el WAV que va junto al vídeo
+  const takeClip = new Map<string, Clip & { video: NonNullable<Clip["video"]> }>();
+  for (const c of s.clips) if (c.video && !takeClip.has(c.video.id)) takeClip.set(c.video.id, { ...c, video: c.video });
   for (const id of videoIds) {
     const v = getVideo(id);
     if (!v) continue;
@@ -244,6 +255,21 @@ export async function buildProjectFile(dir: string, plugins = () => invoke<Recor
     const filePath = await join(dir, VIDEO_DIR, fileName);
     if (!(await exists(filePath))) await writeFile(filePath, new Uint8Array(await v.blob.arrayBuffer()));
     video[id] = fileName;
+
+    // El audio de la toma en WAV, en la misma carpeta y con el mismo nombre que el vídeo, y alineado con él:
+    // empieza en el mismo instante que la imagen (como «Exportar toma»). No va en la copia de recuperación.
+    const clip = takeClip.get(id);
+    if (takeWavs && clip) {
+      const wavPath = await join(dir, VIDEO_DIR, `${id}.wav`);
+      const key = [clip.bufferId, clip.offset, clip.duration, clip.gain, clip.fadeIn, clip.fadeOut, clip.video.offset].join("|");
+      if (writtenTakeWavs.get(wavPath) !== key || !(await exists(wavPath))) {
+        const wav = engine.renderClipOverVideo(clip);
+        if (wav) {
+          await writeFile(wavPath, wav);
+          writtenTakeWavs.set(wavPath, key);
+        }
+      }
+    }
   }
 
   const file: RiffFile = {

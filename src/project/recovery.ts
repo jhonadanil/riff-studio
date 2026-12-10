@@ -44,7 +44,7 @@ function writeRecovery() {
     if (!dirty) return;
     const dir = await folder();
     await mkdir(dir, { recursive: true });
-    const file = await buildProjectFile(dir);
+    const file = await buildProjectFile(dir, undefined, { takeWavs: false });
     await writeTextFile(await filePath(), JSON.stringify({ ...file, originalPath: projectPath }));
   });
 }
