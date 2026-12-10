@@ -8,6 +8,9 @@ import { clearRecovery } from "@/project/recovery";
 
 /** Actualizaciones desde las releases de GitHub (configurado en src-tauri/tauri.conf.json). */
 
+/** En la versión de Microsoft Store actualiza la tienda (ver scripts/empaquetar-msix.ps1). */
+export const isStoreBuild = import.meta.env.VITE_STORE === "1";
+
 async function install(update: Update) {
   if (!(await confirmDiscard())) return;
   await clearRecovery();
@@ -27,7 +30,7 @@ async function install(update: Update) {
 
 /** Busca una versión nueva. Con `manual` (desde el menú) avisa también si no hay o si falla. */
 export async function checkForUpdates(manual = false) {
-  if (!isTauri()) return;
+  if (!isTauri() || isStoreBuild) return;
   try {
     const update = await check();
     if (!update) {
