@@ -52,6 +52,8 @@ jobs:
           "CPAL_ASIO_DIR=$($raiz.FullName)" >> $env:GITHUB_ENV
           "CXXFLAGS=-I$($raiz.FullName)" >> $env:GITHUB_ENV
           "CFLAGS=-I$($raiz.FullName)" >> $env:GITHUB_ENV
+          # bindgen (clang) no lee CXXFLAGS; además el STL del Visual Studio del runner pide un clang más nuevo
+          "BINDGEN_EXTRA_CLANG_ARGS=-I`"$($raiz.FullName)`" -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> $env:GITHUB_ENV
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
