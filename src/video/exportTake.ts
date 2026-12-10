@@ -9,7 +9,7 @@ import { getVideo } from "./videoStore";
 
 /**
  * Exporta la toma de un clip para llevarla a un editor de vídeo: imagen y audio empiezan
- * en el mismo instante. Si hay ffmpeg se unen en un solo archivo; si no, se guardan dos
+ * en el mismo instante y duran lo que dura el clip (si se recortó el audio, se recorta la imagen). Si hay ffmpeg se unen en un solo archivo; si no, se guardan dos
  * archivos con el mismo nombre (nombre.webm + nombre.wav).
  */
 export const hasTakeVideo = (c: Clip) => !!c.video && !!getVideo(c.video.id);
@@ -17,7 +17,13 @@ export const hasTakeVideo = (c: Clip) => !!c.video && !!getVideo(c.video.id);
 export async function exportTake(clip: Clip) {
   const video = clip.video && getVideo(clip.video.id);
   if (!clip.video || !video) return toast.info("Este clip no tiene vídeo");
-  const wav = renderClipOverVideo({ ...clip, video: clip.video });
+  // Solo el tramo que queda del clip: la imagen se recorta igual que el audio
+  const at = clip.video.offset + clip.offset; // segundo del vídeo en que empieza el audio audible
+  const skip = Math.max(0, -at); // parte del clip que cae antes de que empiece la imagen
+  const start = Math.max(0, at);
+  const duration = clip.duration - skip;
+  // Audio sin silencio delante: empieza donde empieza el tramo de imagen
+  const wav = renderClipOverVideo({ ...clip, video: { id: clip.video.id, offset: -clip.offset - skip } });
   if (!wav) return toast.info("Este clip no tiene audio que exportar");
 
   const ext = video.ext;
@@ -40,7 +46,7 @@ export async function exportTake(clip: Clip) {
     await writeFile(tmpVideo, videoBytes);
     await writeFile(tmpAudio, wav);
     try {
-      await invoke("mux_take", { video: tmpVideo, audio: tmpAudio, out });
+      await invoke("mux_take", { video: tmpVideo, audio: tmpAudio, out, start, duration });
       toast.success("Toma exportada", { id, description: out });
       return;
     } catch (err) {
@@ -49,9 +55,11 @@ export async function exportTake(clip: Clip) {
       await remove(tmpVideo).catch(() => {});
       await remove(tmpAudio).catch(() => {});
     }
-    // Sin ffmpeg: dos archivos con el mismo nombre
+    // Sin ffmpeg no se puede recortar la imagen: dos archivos con el mismo nombre, y el audio
+    // alineado con el vídeo entero (como se grabó)
+    const wavFull = renderClipOverVideo({ ...clip, video: clip.video });
     await writeFile(out, videoBytes);
-    await writeFile(`${base}.wav`, wav);
+    await writeFile(`${base}.wav`, wavFull ?? wav);
     toast.success("Toma exportada en dos archivos", {
       id,
       description: `${await dirname(out)} — ${base.split(/[\\/]/).pop()}.${ext} y .wav empiezan a la vez. Instala ffmpeg para unirlos en uno solo.`,

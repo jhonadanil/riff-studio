@@ -8,6 +8,8 @@ import { TrackList } from "@/features/tracks/TrackList";
 import { Mixer } from "@/features/mixer/Mixer";
 import { PianoRoll } from "@/features/pianoroll/PianoRoll";
 import { CameraPanel } from "@/features/camera/CameraPanel";
+import { TakeVideoPanel } from "@/features/video/TakeVideoPanel";
+import { hasAnyTakeVideo, useTakeVideo } from "@/video/takePlayback";
 import { useCamera } from "@/video/camera";
 import { useProject } from "@/store/project";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,8 @@ function Shell() {
   useAppWindow();
   useNativeTheme();
   const cameraOpen = useCamera((c) => c.open);
+  const takeVideoOpen = useTakeVideo((v) => v.open);
+  const anyTakeVideo = useProject((s) => hasAnyTakeVideo(s.clips));
 
   return (
     <TooltipProvider>
@@ -45,6 +49,8 @@ function Shell() {
       </div>
       {/* La cámara flota sobre la app y solo existe mientras está encendida */}
       {cameraOpen && <CameraPanel />}
+      {/* El vídeo de las tomas sigue los cortes del audio; solo existe si hay vídeo y está abierto */}
+      {takeVideoOpen && anyTakeVideo && <TakeVideoPanel />}
       <Toaster />
     </TooltipProvider>
   );

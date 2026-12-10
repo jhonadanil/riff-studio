@@ -10,10 +10,12 @@ fn open_logs() -> Result<(), String> {
     tauri_plugin_opener::reveal_item_in_dir(path).map_err(|e| e.to_string())
 }
 
-/// Une imagen y audio ya alineados en un solo archivo con ffmpeg (copia la imagen, no la recodifica).
+/// Une imagen y audio ya alineados en un solo archivo con ffmpeg. Si se pasa `start` y `duration` (s),
+/// recorta la imagen a ese tramo (hay que recodificarla para cortar en el fotograma exacto); si no,
+/// copia la imagen sin recodificar.
 /// Devuelve Err("no-ffmpeg") si ffmpeg no está instalado.
 #[tauri::command]
-async fn mux_take(video: String, audio: String, out: String) -> Result<(), String> {
+async fn mux_take(video: String, audio: String, out: String, start: Option<f64>, duration: Option<f64>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let webm = out.to_ascii_lowercase().ends_with(".webm");
         // El ffmpeg que viaja con la app (junto al ejecutable); si no está, el del PATH
@@ -22,8 +24,23 @@ async fn mux_take(video: String, audio: String, out: String) -> Result<(), Strin
             .and_then(|p| p.parent().map(|d| d.join(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" })))
             .filter(|p| p.exists());
         let mut cmd = std::process::Command::new(bundled.unwrap_or_else(|| "ffmpeg".into()));
-        cmd.args(["-y", "-v", "error", "-i", &video, "-i", &audio, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"])
-            .args(["-c:a", if webm { "libopus" } else { "aac" }, "-b:a", "192k", &out]);
+        cmd.args(["-y", "-v", "error"]);
+        let trim = start.is_some() || duration.is_some();
+        if let Some(s) = start {
+            cmd.args(["-ss", &format!("{s:.4}")]);
+        }
+        if let Some(d) = duration {
+            cmd.args(["-t", &format!("{d:.4}")]);
+        }
+        cmd.args(["-i", &video, "-i", &audio, "-map", "0:v:0", "-map", "1:a:0"]);
+        if !trim {
+            cmd.args(["-c:v", "copy"]);
+        } else if webm {
+            cmd.args(["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "28", "-deadline", "realtime", "-cpu-used", "8"]);
+        } else {
+            cmd.args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]);
+        }
+        cmd.args(["-shortest", "-c:a", if webm { "libopus" } else { "aac" }, "-b:a", "192k", &out]);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
