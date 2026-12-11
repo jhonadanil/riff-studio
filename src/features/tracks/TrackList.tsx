@@ -108,7 +108,7 @@ export function TrackList() {
   }, []);
 
   return (
-    <div ref={scrollRef} className="relative h-full overflow-auto" aria-label="Línea de tiempo">
+    <div ref={scrollRef} className="keep-dark relative h-full overflow-auto bg-background text-foreground" aria-label="Línea de tiempo">
       {/* overflow-clip: nada (cursor, clips arrastrados) puede agrandar el área de scroll */}
       <div className="relative min-w-full overflow-clip" style={{ width: HEADER_W + timelineW }}>
         {/* Regla */}

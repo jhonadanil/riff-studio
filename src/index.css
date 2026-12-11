@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .keep-dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -60,7 +60,7 @@
 }
 
 :root {
-    /* Catppuccin Latte (claro). Mauve como acento; rojo/amarillo/verde/zafiro solo para estado. */
+    /* Catppuccin Latte (claro), sin morado: acento neutro; rojo/amarillo/verde/zafiro solo para estado. */
     --background: #f5f5f7;
     --foreground: #17171c;
     --card: #fafafb;
@@ -79,7 +79,7 @@
     --border: #dcdce1;
     --input: #cfcfd6;
     --ring: #8a8a94;
-    --chart-1: #8839ef;
+    --chart-1: #17171c;
     --chart-2: #1e66f5;
     --chart-3: #209fb5;
     --chart-4: #40a02b;
@@ -112,7 +112,8 @@
     color-scheme: light;
 }
 
-.dark {
+.dark,
+.keep-dark {
     /* Catppuccin Mocha */
     --background: #1e1e2e;            /* base */
     --foreground: #cdd6f4;            /* text */
