@@ -12,7 +12,7 @@ import { addRecent, removeRecent } from "./recent";
  * Formato en disco:
  *   Mi canción.riff   JSON con pistas, clips y ajustes
  *   Audio/            los audios del proyecto, nombrados por su id
- *   Video/            el vídeo de cada toma y, junto a él, su audio en WAV (mismo nombre, alineado con la imagen)
+ *   Video/            el vídeo de cada toma («riff video», «riff video 2»…) y, junto a él, su audio en WAV (mismo nombre, alineado con la imagen)
  * Varios proyectos pueden compartir carpeta (y su carpeta Audio).
  */
 const FORMAT_VERSION = 1;
@@ -160,6 +160,8 @@ async function readProject(path: string, savedAs: (file: RiffFile) => string | n
   const videoDir = await join(await dirname(path), VIDEO_DIR);
   let missingVideos = 0;
   for (const [id, fileName] of Object.entries(file.video ?? {})) {
+    // el nombre que ya tiene en disco se conserva al volver a guardar
+    videoBases.set(`${await dirname(path)}|${id}`, fileName.replace(/\.[^.]+$/, ""));
     if (hasVideo(id)) continue;
     try {
       loadVideo(id, await readFile(await join(videoDir, fileName)), fileName.split(".").pop() ?? "webm");
@@ -221,6 +223,23 @@ export async function saveProjectAs(suggested?: string): Promise<boolean> {
 /** Qué toma ya está escrita como WAV junto a su vídeo (ruta -> huella), para no reescribirla en cada guardado. */
 const writtenTakeWavs = new Map<string, string>();
 
+/** Nombre (sin extensión) de cada vídeo dentro de Video/, por carpeta e id: «riff video», «riff video 2»… */
+const VIDEO_BASE = "riff video";
+const videoBases = new Map<string, string>();
+
+async function videoBaseName(dir: string, id: string, ext: string): Promise<string> {
+  const key = `${dir}|${id}`;
+  const known = videoBases.get(key);
+  if (known) return known;
+  const taken = new Set([...videoBases].filter(([k]) => k.startsWith(`${dir}|`)).map(([, v]) => v));
+  for (let n = 1; ; n++) {
+    const base = n === 1 ? VIDEO_BASE : `${VIDEO_BASE} ${n}`;
+    if (taken.has(base) || (await exists(await join(dir, VIDEO_DIR, `${base}.${ext}`)))) continue;
+    videoBases.set(key, base);
+    return base;
+  }
+}
+
 export async function buildProjectFile(
   dir: string,
   plugins = () => invoke<Record<string, unknown[]>>("plugin_snapshot"),
@@ -251,7 +270,8 @@ export async function buildProjectFile(
   for (const id of videoIds) {
     const v = getVideo(id);
     if (!v) continue;
-    const fileName = `${id}.${v.ext}`;
+    const base = await videoBaseName(dir, id, v.ext);
+    const fileName = `${base}.${v.ext}`;
     const filePath = await join(dir, VIDEO_DIR, fileName);
     if (!(await exists(filePath))) await writeFile(filePath, new Uint8Array(await v.blob.arrayBuffer()));
     video[id] = fileName;
@@ -260,7 +280,7 @@ export async function buildProjectFile(
     // empieza en el mismo instante que la imagen (como «Exportar toma»). No va en la copia de recuperación.
     const clip = takeClip.get(id);
     if (takeWavs && clip) {
-      const wavPath = await join(dir, VIDEO_DIR, `${id}.wav`);
+      const wavPath = await join(dir, VIDEO_DIR, `${base}.wav`);
       const key = [clip.bufferId, clip.offset, clip.duration, clip.gain, clip.fadeIn, clip.fadeOut, clip.video.offset].join("|");
       if (writtenTakeWavs.get(wavPath) !== key || !(await exists(wavPath))) {
         const wav = engine.renderClipOverVideo(clip);
