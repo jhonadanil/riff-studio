@@ -4,6 +4,16 @@ DAW de escritorio enfocado en rock: amplis, pedales y batería gratis integrados
 
 **Web:** https://jhonadanil.github.io/riff-studio/ · **Descargar:** https://github.com/jhonadanil/riff-studio/releases/latest
 
+## Así se ve
+
+**Riff Studio**: pistas con su forma de onda, mezclador con medidores y, a la derecha, el vídeo de la toma, que sigue los cortes del audio.
+
+<img src="docs/riff-studio.png" alt="Riff Studio con una pista de guitarra, el mezclador y el panel del vídeo de la toma" width="900">
+
+**Riff Rig** (plugin VST3 y CLAP, gratis): pantalla de señal, selector de presets y cadena de pedales (puerta, overdrive, distorsión, ampli, chorus, delay y reverb).
+
+<img src="docs/riff-rig.png" alt="Riff Rig con la cadena de pedales, el ampli y el selector de presets" width="900">
+
 ## Licencia
 
 Software propietario, con todos los derechos reservados: la app es gratuita, pero el código no es de uso libre. Ver [LICENSE](LICENSE).
