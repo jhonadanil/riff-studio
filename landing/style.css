@@ -42,46 +42,46 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --background: #eff1f5;
-    --foreground: #4c4f69;
-    --card: #e6e9ef;
-    --muted: #dce0e8;
-    --muted-foreground: #565970;
-    --primary: #8839ef;
-    --primary-foreground: #eff1f5;
-    --border: #ccd0da;
-    --raised: #eff1f5;
-    --lane: #e6e9ef;
-    --lane-selected: #dce0e8;
-    --grid-line: #bcc0cc;
-    --playhead: #8839ef;
+    --background: #f5f5f7;
+    --foreground: #17171c;
+    --card: #fafafb;
+    --muted: #ececf0;
+    --muted-foreground: #6b6b73;
+    --primary: #17171c;
+    --primary-foreground: #f5f5f7;
+    --border: #dcdce1;
+    --raised: #fafafb;
+    --lane: #efeff2;
+    --lane-selected: #e4e4e9;
+    --grid-line: #cfcfd6;
+    --playhead: #17171c;
     --rec: #d20f39;
     --warn: #df8e1d;
     --ok: #40a02b;
-    --selection: #8839ef33;
-    --shadow-overlay: 0 40px 80px -24px #4c4f6955, 0 8px 24px -10px #4c4f6933;
+    --selection: #17171c26;
+    --shadow-overlay: 0 40px 80px -24px #17171c40, 0 8px 24px -10px #17171c26;
   }
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #eff1f5;
-  --foreground: #4c4f69;
-  --card: #e6e9ef;
-  --muted: #dce0e8;
-  --muted-foreground: #565970;
-  --primary: #8839ef;
-  --primary-foreground: #eff1f5;
-  --border: #ccd0da;
-  --raised: #eff1f5;
-  --lane: #e6e9ef;
-  --lane-selected: #dce0e8;
-  --grid-line: #bcc0cc;
-  --playhead: #8839ef;
+  --background: #f5f5f7;
+  --foreground: #17171c;
+  --card: #fafafb;
+  --muted: #ececf0;
+  --muted-foreground: #6b6b73;
+  --primary: #17171c;
+  --primary-foreground: #f5f5f7;
+  --border: #dcdce1;
+  --raised: #fafafb;
+  --lane: #efeff2;
+  --lane-selected: #e4e4e9;
+  --grid-line: #cfcfd6;
+  --playhead: #17171c;
   --rec: #d20f39;
   --warn: #df8e1d;
   --ok: #40a02b;
-  --selection: #8839ef33;
-  --shadow-overlay: 0 40px 80px -24px #4c4f6955, 0 8px 24px -10px #4c4f6933;
+  --selection: #17171c26;
+  --shadow-overlay: 0 40px 80px -24px #17171c40, 0 8px 24px -10px #17171c26;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
