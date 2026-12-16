@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import * as engine from "@/audio/engine";
 import { barSeconds, beatSeconds, useProject, type Clip, type MidiNote } from "@/store/project";
-import { cn } from "@/lib/utils";
+import { cn, trackInk } from "@/lib/utils";
 
 const ROW = 12; // alto de cada nota
 const KEYS_W = 56;
@@ -258,7 +258,7 @@ function Roll({ clip, color }: { clip: Clip; color: string }) {
   return (
     <div className="flex h-full flex-col bg-background" data-pianoroll>
       <div className="flex shrink-0 items-center gap-3 border-b px-3 py-1.5 text-xs">
-        <span className="font-medium" style={{ color }}>
+        <span className="font-medium" style={{ color: trackInk(color, true) }}>
           {clip.name}
         </span>
         <span className="text-muted-foreground">{notes.length} notas</span>
@@ -401,7 +401,7 @@ function Roll({ clip, color }: { clip: Clip; color: string }) {
                       width: Math.max(4, n.d * zoom),
                       top: (NOTES - 1 - n.n) * ROW + 1,
                       height: ROW - 2,
-                      background: color,
+                      background: trackInk(color),
                       opacity: 0.4 + (n.v / 127) * 0.6,
                     }}
                     onDoubleClick={() => remove([i])}
@@ -437,7 +437,7 @@ function Roll({ clip, color }: { clip: Clip; color: string }) {
                   key={i}
                   data-idx={i}
                   className={cn("absolute bottom-0 w-1.5 rounded-t-sm", sel.includes(i) ? "bg-foreground" : "")}
-                  style={{ left: (n.t - lo) * zoom, height: `${(n.v / 127) * 100}%`, background: sel.includes(i) ? undefined : color }}
+                  style={{ left: (n.t - lo) * zoom, height: `${(n.v / 127) * 100}%`, background: sel.includes(i) ? undefined : trackInk(color) }}
                   title={`Velocidad ${n.v}`}
                 />
               ),

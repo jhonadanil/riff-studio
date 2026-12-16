@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { useProject, type Bus, type Track } from "@/store/project";
 import { trackAutomation } from "@/audio/mix";
-import { cn } from "@/lib/utils";
+import { cn, trackInk } from "@/lib/utils";
 import { LevelMeter } from "./LevelMeter";
 
 const panLabel = (p: number) => (Math.abs(p) < 0.01 ? "C" : `${p < 0 ? "L" : "R"}${Math.round(Math.abs(p) * 100)}`);
@@ -15,7 +15,7 @@ export function Mixer() {
   const { tracks, buses, master, updateTrack, updateBus, setMaster, addBus, removeBus } = useProject();
 
   return (
-    <div className="flex h-full overflow-x-auto bg-background">
+    <div className="flex h-full overflow-x-auto bg-well">
       {tracks.map((t) => (
         <Strip
           key={t.id}
@@ -32,7 +32,7 @@ export function Mixer() {
         />
       ))}
 
-      <div className="mx-1 w-px shrink-0 bg-border" />
+      <div className="mx-1.5 w-px shrink-0 bg-border" />
 
       {buses.map((b) => (
         <Strip
@@ -56,7 +56,7 @@ export function Mixer() {
         </Button>
       </div>
 
-      <div className="ml-auto flex shrink-0">
+      <div className="ml-auto flex shrink-0 border-l">
         <Strip id="master" name="Master" color="var(--foreground)" volume={master} max={1.5} onVolume={setMaster} />
       </div>
     </div>
@@ -87,7 +87,7 @@ function Strip({ id, name, color, volume, max = 1, pan, muted, soloed, badge, ex
 
   return (
     <div className="relative flex h-full w-28 shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-r bg-card px-2 pt-3 pb-2">
-      <span className="absolute inset-x-3 top-0 h-0.5 shrink-0 rounded-b-full" style={{ background: color }} />
+      <span className="absolute inset-x-3 top-0 h-[3px] shrink-0 rounded-b-full" style={{ background: trackInk(color) }} />
       {extra}
       {pan !== undefined && (
         <div className="flex w-full flex-col items-center gap-0.5 px-1">
@@ -187,7 +187,7 @@ function Routing({ track, buses }: { track: Track; buses: Bus[] }) {
   return (
     <div className="flex w-full flex-col gap-1">
       <select
-        className="h-6 w-full rounded-sm border bg-background px-1 text-[11px] outline-none focus:ring-2 focus:ring-ring"
+        className="h-6 w-full rounded-sm border bg-background px-1 text-foreground text-[11px] outline-none focus:ring-2 focus:ring-ring"
         value={track.out ?? ""}
         onChange={(e) => updateTrack(track.id, { out: e.target.value || undefined })}
         aria-label={`Salida de ${track.name}`}

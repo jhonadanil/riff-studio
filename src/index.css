@@ -43,6 +43,8 @@
     --color-lane: var(--lane);
     --color-lane-selected: var(--lane-selected);
     --color-grid-line: var(--grid-line);
+    --color-well: var(--well);
+    --color-rail: var(--rail);
     --color-playhead: var(--playhead);
     --color-rec: var(--rec);
     --color-warn: var(--warn);
@@ -60,55 +62,60 @@
 }
 
 :root {
-    /* Catppuccin Latte (claro), sin morado: acento neutro; rojo/amarillo/verde/zafiro solo para estado. */
-    --background: #f5f5f7;
-    --foreground: #17171c;
-    --card: #fafafb;
-    --card-foreground: #17171c;
-    --popover: #fcfcfd;
-    --popover-foreground: #17171c;
-    --primary: #17171c;
-    --primary-foreground: #f5f5f7;
-    --secondary: #ececf0;
-    --secondary-foreground: #17171c;
-    --muted: #ececf0;
-    --muted-foreground: #6b6b73;
-    --accent: #e4e4e9;
-    --accent-foreground: #17171c;
-    --destructive: #d20f39;
-    --border: #dcdce1;
-    --input: #cfcfd6;
-    --ring: #8a8a94;
-    --chart-1: #17171c;
+    /* Claro: monocromo frío con tres capas (cromo → pozo del mezclador → tiras blancas).
+       Sin morado: acento neutro; rojo/ámbar/verde/zafiro solo para estado. */
+    --background: #f4f4f6;
+    --foreground: #16161b;
+    --card: #ffffff;
+    --card-foreground: #16161b;
+    --popover: #ffffff;
+    --popover-foreground: #16161b;
+    --primary: #16161b;
+    --primary-foreground: #f8f8fa;
+    --secondary: #e9e9ee;
+    --secondary-foreground: #16161b;
+    --muted: #e9e9ee;
+    --muted-foreground: #5c5c66;
+    --accent: #e2e2e8;
+    --accent-foreground: #16161b;
+    --destructive: #c8102e;
+    --border: #dddde3;
+    --input: #cbcbd3;
+    --ring: #7d7d88;
+    --chart-1: #16161b;
     --chart-2: #1e66f5;
-    --chart-3: #209fb5;
-    --chart-4: #40a02b;
-    --chart-5: #fe640b;
+    --chart-3: #1b8aa0;
+    --chart-4: #2f8a1f;
+    --chart-5: #e0570a;
     --radius: 0.75rem;
-    --sidebar: #efeff2;
-    --sidebar-foreground: #17171c;
-    --sidebar-primary: #17171c;
-    --sidebar-primary-foreground: #f5f5f7;
-    --sidebar-accent: #e4e4e9;
-    --sidebar-accent-foreground: #17171c;
-    --sidebar-border: #dcdce1;
-    --sidebar-ring: #8a8a94;
+    --sidebar: #ececf0;
+    --sidebar-foreground: #16161b;
+    --sidebar-primary: #16161b;
+    --sidebar-primary-foreground: #f8f8fa;
+    --sidebar-accent: #e2e2e8;
+    --sidebar-accent-foreground: #16161b;
+    --sidebar-border: #dddde3;
+    --sidebar-ring: #7d7d88;
 
     /* Propios de Riff Studio */
-    --raised: #fafafb;
-    --lane: #efeff2;
-    --lane-selected: #e4e4e9;
-    --grid-line: #cfcfd6;
-    --playhead: #17171c;
+    --raised: #ffffff;
+    --lane: #ececf0;
+    --lane-selected: #e2e2e8;
+    --grid-line: #cbcbd3;
+    --well: #ebebef;                  /* fondo del mezclador, bajo las tiras */
+    --rail: #dadae1;                  /* carril de faders y fondo de medidores */
+    --track-ink: 38%;                 /* cuánto se oscurecen los colores pastel de pista */
+    --track-ink-text: 58%;
+    --playhead: #16161b;
     --rec: #d20f39;
-    --warn: #df8e1d;
-    --solo: #209fb5;
-    --ok: #40a02b;
-    --scrollbar: #b9b9c1;
-    --scrollbar-hover: #a0a0a9;
-    --selection: #17171c26;
-    --shadow-raised: 0 1px 2px #17171c1f, 0 1px 1px #17171c10;
-    --shadow-overlay: 0 12px 32px -8px #17171c38, 0 2px 6px #17171c14;
+    --warn: #c97a0a;
+    --solo: #1b8aa0;
+    --ok: #2f9a22;
+    --scrollbar: #bdbdc6;
+    --scrollbar-hover: #9c9ca6;
+    --selection: #16161b24;
+    --shadow-raised: 0 1px 2px #16161b1a, 0 0 0 1px #16161b0d;
+    --shadow-overlay: 0 12px 32px -8px #16161b33, 0 2px 6px #16161b12, 0 0 0 1px #16161b0f;
     color-scheme: light;
 }
 
@@ -151,6 +158,10 @@
     --lane: #181825;                  /* mantle */
     --lane-selected: #1e1e2e;
     --grid-line: #313244;
+    --well: #1e1e2e;
+    --rail: #313244;
+    --track-ink: 0%;
+    --track-ink-text: 0%;
     --playhead: #f5e0dc;              /* rosewater */
     --rec: #f38ba8;
     --warn: #f9e2af;
