@@ -28,7 +28,7 @@ import { barSeconds, gridSeconds, hasClipboard, snapTime, useProject, type AutoP
 import * as engine from "@/audio/engine";
 import { useInput } from "@/audio/input";
 import { subscribeLevels } from "@/audio/levels";
-import { cn } from "@/lib/utils";
+import { cn, trackInk } from "@/lib/utils";
 import { ClipView, TRACK_H } from "./ClipView";
 import { RecordingClip, useRecordingEnd } from "./RecordingClip";
 import { importAudioFiles } from "./importAudio";
@@ -108,7 +108,7 @@ export function TrackList() {
   }, []);
 
   return (
-    <div ref={scrollRef} className="keep-dark relative h-full overflow-auto bg-background text-foreground" aria-label="Línea de tiempo">
+    <div ref={scrollRef} className="relative h-full overflow-auto bg-background text-foreground" aria-label="Línea de tiempo">
       {/* overflow-clip: nada (cursor, clips arrastrados) puede agrandar el área de scroll */}
       <div className="relative min-w-full overflow-clip" style={{ width: HEADER_W + timelineW }}>
         {/* Regla */}
@@ -218,7 +218,7 @@ function AddTrackMenu({ onEmpty }: { onEmpty: () => void }) {
           <DropdownMenuLabel>Añadir desde plantilla</DropdownMenuLabel>
           {presets.map((p) => (
             <DropdownMenuItem key={p.id} onSelect={() => void addTrackFromPreset(p)} className="group gap-2">
-              <span className="h-3 w-1 rounded-full" style={{ background: p.color }} />
+              <span className="h-3 w-1 rounded-full" style={{ background: trackInk(p.color) }} />
               <span className="flex-1">{p.name}</span>
               {!p.builtin && (
                 <button
@@ -301,7 +301,7 @@ function TrackMeter({ track }: { track: Track }) {
 
   return (
     <div
-      className="meter-leds-x pointer-events-none absolute right-2 bottom-1 left-3 h-1 overflow-hidden bg-muted"
+      className="meter-leds-x pointer-events-none absolute right-2 bottom-1 left-3 h-1 overflow-hidden bg-rail"
       role="meter"
       aria-label={`Nivel de entrada de ${track.name}`}
     >
@@ -339,7 +339,7 @@ function TrackHeader({ track: t, canDelete }: { track: Track; canDelete: boolean
           style={{ width: HEADER_W }}
           onClick={() => selectTrack(t.id)}
         >
-          <span className={cn("mr-1 h-10 shrink-0 rounded-full transition-[width]", selected ? "w-1.5" : "w-1")} style={{ background: t.color }} />
+          <span className={cn("mr-1 h-10 shrink-0 rounded-full transition-[width]", selected ? "w-1.5" : "w-1")} style={{ background: trackInk(t.color) }} />
           {editing ? (
             <input
               autoFocus

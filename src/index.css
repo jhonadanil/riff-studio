@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *, .keep-dark *));
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -99,9 +99,9 @@
 
     /* Propios de Riff Studio */
     --raised: #ffffff;
-    --lane: #ececf0;
-    --lane-selected: #e2e2e8;
-    --grid-line: #cbcbd3;
+    --lane: #ffffff;
+    --lane-selected: #eeeef2;
+    --grid-line: #d3d3da;
     --well: #ebebef;                  /* fondo del mezclador, bajo las tiras */
     --rail: #dadae1;                  /* carril de faders y fondo de medidores */
     --track-ink: 38%;                 /* cuánto se oscurecen los colores pastel de pista */
@@ -119,8 +119,7 @@
     color-scheme: light;
 }
 
-.dark,
-.keep-dark {
+.dark {
     /* Catppuccin Mocha */
     --background: #1e1e2e;            /* base */
     --foreground: #cdd6f4;            /* text */

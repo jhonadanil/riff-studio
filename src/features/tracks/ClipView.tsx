@@ -19,7 +19,8 @@ import {
 import { clipPeak, getPeaks, position } from "@/audio/engine";
 import { exportTake, hasTakeVideo } from "@/video/exportTake";
 import { snapTime, useProject, type Clip, type MidiNote } from "@/store/project";
-import { cn } from "@/lib/utils";
+import { cn, trackInkHex } from "@/lib/utils";
+import { useTheme } from "next-themes";
 
 export const TRACK_H = 80; // alto de una pista (h-20)
 const MIN_CLIP_SEC = 0.05;
@@ -56,7 +57,11 @@ function crossfadeOverlaps(clipId: string) {
   updateClips([...fades.keys()], (c) => fades.get(c.id)!);
 }
 
-export function ClipView({ clip, color, pxPerSec }: Props) {
+export function ClipView({ clip, color: trackColor, pxPerSec }: Props) {
+  // En el tema claro los pastel se oscurecen para leerse sobre el carril claro
+  const light = useTheme().resolvedTheme === "light";
+  const color = trackInkHex(trackColor, light);
+  const labelColor = trackInkHex(trackColor, light, true);
   const selected = useProject((s) => s.selectedClipIds.includes(clip.id));
   const grouped = useGroupDrag((s) => (s.drag?.ids.includes(clip.id) ? s.drag : null));
   const waveRef = useRef<HTMLDivElement>(null);
@@ -222,7 +227,7 @@ export function ClipView({ clip, color, pxPerSec }: Props) {
         >
           <span
             className="relative z-[1] mt-1 ml-1.5 max-w-[calc(100%-0.75rem)] shrink-0 self-start truncate rounded px-1.5 py-0.5 text-[10px] leading-none font-semibold text-primary-foreground"
-            style={{ background: color }}
+            style={{ background: labelColor }}
           >
             {clip.name}
             {gainDb !== 0 && <span className="ml-1 opacity-70">{`${gainDb > 0 ? "+" : "−"}${Math.abs(gainDb).toFixed(1)} dB`}</span>}
