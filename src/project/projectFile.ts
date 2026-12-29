@@ -1,11 +1,11 @@
 import { message, open, save } from "@tauri-apps/plugin-dialog";
-import { exists, mkdir, readFile, readTextFile, rename, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { copyFile, exists, mkdir, readFile, readTextFile, rename, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { dirname, join } from "@tauri-apps/api/path";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import * as engine from "@/audio/engine";
 import { emptyProject, useProject, type Clip, type ProjectData } from "@/store/project";
-import { getVideo, hasVideo, loadVideo } from "@/video/videoStore";
+import { addDiskVideo, getVideo, hasVideo, loadVideo } from "@/video/videoStore";
 import { addRecent, removeRecent } from "./recent";
 
 /**
@@ -164,7 +164,9 @@ async function readProject(path: string, savedAs: (file: RiffFile) => string | n
     videoBases.set(`${await dirname(path)}|${id}`, fileName.replace(/\.[^.]+$/, ""));
     if (hasVideo(id)) continue;
     try {
-      loadVideo(id, await readFile(await join(videoDir, fileName)), fileName.split(".").pop() ?? "webm");
+      const videoPath = await join(videoDir,fileName);
+      if(/^[^/\\]+\.mp4$/i.test(fileName) && await exists(videoPath)) addDiskVideo(videoPath,id);
+      else loadVideo(id, await readFile(videoPath), fileName.split(".").pop() ?? "webm");
     } catch {
       missingVideos++;
     }
@@ -273,7 +275,10 @@ export async function buildProjectFile(
     const base = await videoBaseName(dir, id, v.ext);
     const fileName = `${base}.${v.ext}`;
     const filePath = await join(dir, VIDEO_DIR, fileName);
-    if (!(await exists(filePath))) await writeFile(filePath, new Uint8Array(await v.blob.arrayBuffer()));
+    if (!(await exists(filePath))) {
+      if(v.path!==undefined) await copyFile(v.path,filePath);
+      else await writeFile(filePath, new Uint8Array(await v.blob.arrayBuffer()));
+    }
     video[id] = fileName;
 
     // El audio de la toma en WAV, en la misma carpeta y con el mismo nombre que el vídeo, y alineado con él:

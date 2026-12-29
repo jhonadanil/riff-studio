@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Circle, Hourglass, Magnet, Pause, Play, Redo2, Repeat, SkipBack, Timer, Undo2, Video, Clapperboard } from "lucide-react";
+import { Circle, Hourglass, Magnet, Pause, Play, Redo2, Repeat, SkipBack, Timer, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,8 +24,6 @@ import { projectName, renameProject } from "@/project/projectFile";
 import { cn } from "@/lib/utils";
 import { FileMenu } from "./FileMenu";
 import { InputButton } from "@/features/input/InputDialog";
-import { toggleCamera, useCamera } from "@/video/camera";
-import { hasAnyTakeVideo, toggleTakeVideo, useTakeVideo } from "@/video/takePlayback";
 import { SettingsMenu } from "@/features/theme/ThemeMenu";
 
 /** Envuelve un control con un tooltip que muestra su nombre y atajo. */
@@ -42,9 +40,6 @@ export function TransportBar() {
   const s = useProject();
   const phase = useRecorder((r) => r.phase);
   const recording = phase !== "idle";
-  const cameraOpen = useCamera((c) => c.open);
-  const takeVideoOpen = useTakeVideo((v) => v.open);
-  const anyTakeVideo = useProject((s) => hasAnyTakeVideo(s.clips));
   const fileInput = useRef<HTMLInputElement>(null);
 
   // El audio importado va a la pista seleccionada (o a la primera si no hay ninguna)
@@ -164,25 +159,6 @@ export function TransportBar() {
         </div>
 
         <InputButton />
-
-        <Tip label={cameraOpen ? "Cerrar la cámara" : "Abrir la cámara (grabar covers)"}>
-          <Toggle
-            className={cn(pillToggle, "bg-muted")}
-            pressed={cameraOpen}
-            onPressedChange={toggleCamera}
-            aria-label="Cámara"
-          >
-            <Video />
-          </Toggle>
-        </Tip>
-
-        {anyTakeVideo && (
-          <Tip label={takeVideoOpen ? "Cerrar el vídeo de las tomas" : "Ver el vídeo de las tomas (sigue los cortes del audio)"}>
-            <Toggle className={cn(pillToggle, "bg-muted")} pressed={takeVideoOpen} onPressedChange={toggleTakeVideo} aria-label="Vídeo de las tomas">
-              <Clapperboard />
-            </Toggle>
-          </Tip>
-        )}
 
         <input
           ref={fileInput}

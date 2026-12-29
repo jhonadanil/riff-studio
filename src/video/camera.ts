@@ -1,33 +1,31 @@
+import { SONY, connectSony, closeSony } from "./sony";
 import { create } from "zustand";
 import { toast } from "sonner";
 
 /**
  * Cámara para grabar covers.
  *
- * Mientras `open` es false no hay panel en pantalla ni flujo de vídeo abierto
- * (la luz de la cámara se apaga): no ocupa espacio ni gasta recursos.
+ * Mientras `open` es false no hay flujo de vídeo abierto (la luz de la cámara se
+ * apaga): no gasta recursos.
  */
 
 const PREFS_KEY = "riff.camera";
 
-/** Ventana flotante: esquina superior izquierda y ancho (el alto sale de la proporción 16:9). */
-export type CameraWindow = { x: number; y: number; w: number };
-export const CAMERA_MIN_W = 200;
-export const CAMERA_MAX_W = 720;
+/** Giro de la imagen en grados, en el sentido de las agujas del reloj (para cámaras puestas de lado). */
+export type Rotation = 0 | 90 | 180 | 270;
 
-type Prefs = { deviceId?: string; mirror: boolean; win?: CameraWindow };
+type Prefs = { deviceId?: string; mirror: boolean; rotate: Rotation };
 
 function readPrefs(): Prefs {
   try {
     const v = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}");
-    const w = v.win;
-    const win =
-      w && [w.x, w.y, w.w].every((n: unknown) => typeof n === "number" && Number.isFinite(n))
-        ? { x: w.x as number, y: w.y as number, w: w.w as number }
-        : undefined;
-    return { deviceId: typeof v.deviceId === "string" ? v.deviceId : undefined, mirror: v.mirror !== false, win };
+    return {
+      deviceId: typeof v.deviceId === "string" ? v.deviceId : undefined,
+      mirror: v.mirror !== false,
+      rotate: [90, 180, 270].includes(v.rotate) ? v.rotate : 0,
+    };
   } catch {
-    return { mirror: true };
+    return { mirror: true, rotate: 0 };
   }
 }
 
@@ -42,7 +40,7 @@ function savePrefs(p: Prefs) {
 export type CameraDevice = { deviceId: string; label: string };
 
 type CameraState = {
-  /** Panel visible y cámara encendida. */
+  /** Cámara encendida. */
   open: boolean;
   /** Flujo activo (null si está apagada o aún arrancando). */
   stream: MediaStream | null;
@@ -52,8 +50,8 @@ type CameraState = {
   deviceId?: string;
   /** Vista previa en espejo (como un espejo, la imagen grabada no cambia). */
   mirror: boolean;
-  /** Dónde está la ventana flotante (null: en su sitio por defecto, abajo a la derecha). */
-  win: CameraWindow | null;
+  /** Giro elegido: se ve en la vista previa y se guarda con cada toma que se grabe. */
+  rotate: Rotation;
 };
 
 const initial = readPrefs();
@@ -66,24 +64,25 @@ export const useCamera = create<CameraState>(() => ({
   devices: [],
   deviceId: initial.deviceId,
   mirror: initial.mirror,
-  win: initial.win ?? null,
+  rotate: initial.rotate,
 }));
 
 const prefsNow = (): Prefs => {
-  const { deviceId, mirror, win } = useCamera.getState();
-  return { deviceId, mirror, win: win ?? undefined };
+  const { deviceId, mirror, rotate } = useCamera.getState();
+  return { deviceId, mirror, rotate };
 };
 
 /** Para cada pista del flujo y suelta la cámara. */
 function release() {
+  closeSony();
   useCamera.getState().stream?.getTracks().forEach((t) => t.stop());
 }
 
 async function listDevices() {
-  const all = await navigator.mediaDevices.enumerateDevices();
+  const all = await navigator.mediaDevices?.enumerateDevices().catch(()=>[]) ?? [];
   return all
     .filter((d) => d.kind === "videoinput")
-    .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Cámara ${i + 1}` }));
+    .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Cámara ${i + 1}` })).concat({deviceId:SONY,label:"Sony ZV-E10 · SyncCam"});
 }
 
 /** Evita que una petición lenta pise a otra más reciente (o a un cierre). */
@@ -94,6 +93,10 @@ async function startStream(deviceId?: string) {
   release();
   useCamera.setState({ stream: null, starting: true, error: null });
   try {
+    const available=await listDevices();
+    if(gen!==generation)return;
+    useCamera.setState({devices:available});
+    if(deviceId===SONY){await connectSony();return;}
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este equipo no permite usar la cámara");
     const stream = await navigator.mediaDevices.getUserMedia({
       // Sin audio: el sonido sale de la interfaz, no de la cámara
@@ -137,7 +140,7 @@ async function startStream(deviceId?: string) {
 export async function openCamera() {
   if (useCamera.getState().open) return;
   useCamera.setState({ open: true });
-  await startStream(useCamera.getState().deviceId);
+  await startStream(useCamera.getState().deviceId || undefined);
 }
 
 export function closeCamera() {
@@ -146,16 +149,11 @@ export function closeCamera() {
   useCamera.setState({ open: false, stream: null, starting: false, error: null });
 }
 
-export function toggleCamera() {
-  if (useCamera.getState().open) closeCamera();
-  else void openCamera();
-}
-
 export async function selectCamera(deviceId: string) {
   const { open } = useCamera.getState();
   useCamera.setState({ deviceId });
   savePrefs(prefsNow());
-  if (open) await startStream(deviceId);
+  if (open) await startStream(deviceId || undefined);
 }
 
 export function setMirror(mirror: boolean) {
@@ -163,9 +161,27 @@ export function setMirror(mirror: boolean) {
   savePrefs(prefsNow());
 }
 
-export function setCameraWindow(win: CameraWindow) {
-  useCamera.setState({ win });
+/** Gira la imagen un cuarto de vuelta. */
+export function rotateCamera() {
+  useCamera.setState((s) => ({ rotate: ((s.rotate + 90) % 360) as Rotation }));
   savePrefs(prefsNow());
+}
+
+/**
+ * Estilo de un <video> (con object-contain) centrado en una caja de proporción `ratio` (ancho/alto)
+ * para que se vea girado y entero. A 90° y 270° el elemento intercambia ancho y alto antes de girar.
+ */
+export function rotatedStyle(rotate: number, ratio: number, mirror = false) {
+  const side = rotate % 180 !== 0;
+  return {
+    position: "absolute" as const,
+    left: "50%",
+    top: "50%",
+    width: side ? `${100 / ratio}%` : "100%",
+    height: side ? `${100 * ratio}%` : "100%",
+    maxWidth: "none",
+    transform: `translate(-50%, -50%) ${mirror ? "scaleX(-1) " : ""}rotate(${rotate}deg)`,
+  };
 }
 
 /** Si se conecta o desconecta una cámara con el panel abierto, se actualiza la lista. */
@@ -177,7 +193,8 @@ export function watchDevices() {
     if (!open) return;
     const devices = await listDevices();
     useCamera.setState({ devices });
-    if (deviceId && !devices.some((d) => d.deviceId === deviceId)) {
+    if(useCamera.getState().deviceId!==deviceId || !useCamera.getState().open)return;
+    if (deviceId && deviceId!==SONY && !devices.some((d) => d.deviceId === deviceId)) {
       toast.warning("Se ha desconectado la cámara");
       await startStream(undefined);
     }

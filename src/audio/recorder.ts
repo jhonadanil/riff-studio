@@ -1,3 +1,4 @@
+import { sonyClips } from "@/video/sony";
 import * as Tone from "tone";
 import { create } from "zustand";
 import { toast } from "sonner";
@@ -398,18 +399,25 @@ export async function stopRecording() {
   engine.seek(start);
 }
 
+/** Retraso de la cámara entre lo que pasa y lo que queda grabado (s), medido a ojo con una toma real. */
+const CAMERA_DELAY_S = 0.25;
+
 /**
  * Pone el vídeo de la toma en todos los clips que ha creado (una toma puede dejar un clip por pista).
  *
  * Lo que tocas llega a la línea de tiempo con la latencia de salida: el segundo `p` de la toma es lo
  * que oías en el instante `takes.startTime + salida + p`, y eso es lo que tu cara hacía en la imagen.
+ * La cámara entrega cada fotograma con retraso, así que ese instante aparece en el vídeo algo más tarde.
  */
 function attachVideo(known: Set<string>, video: FinishedVideo | null) {
-  if (!video) return;
+  if (!video) {
+    sonyClips(useProject.getState().clips.filter(c=>!known.has(c.id)));
+    return;
+  }
   const outputMs = useInput.getState().latency?.output ?? 0;
-  const offset = takes.startTime + outputMs / 1000 - video.startedAt;
+  const offset = takes.startTime + outputMs / 1000 + CAMERA_DELAY_S - video.startedAt;
   const mine = useProject.getState().clips.filter((c) => !known.has(c.id));
-  for (const c of mine) useProject.getState().updateClip(c.id, { video: { id: video.id, offset } });
+  for (const c of mine) useProject.getState().updateClip(c.id, { video: { id: video.id, offset, rotate: video.rotate } });
 }
 
 /** Junta los bloques recibidos en un AudioBuffer de [from, to) muestras. */

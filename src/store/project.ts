@@ -83,7 +83,7 @@ export type Clip = {
    * que corresponde al segundo 0 del audio original del clip (puede ser negativo si la imagen
    * empezó después que la toma). Al recortar o dividir el clip el vídeo se queda como está.
    */
-  video?: { id: string; offset: number };
+  video?: { id: string; offset: number; rotate?: number };
 };
 
 export type LoopRegion = { start: number; end: number };
@@ -197,6 +197,11 @@ type ProjectState = {
   setAutomation: (trackId: string, param: AutoParam, points: AutoPoint[]) => void;
 
   addClip: (clip: Clip) => void;
+  /**
+   * Añade las pistas separadas de un clip debajo de la suya, en un solo paso de deshacer. Si el clip
+   * era el único de su pista, la silencia y devuelve true.
+   */
+  addStems: (sourceClipId: string, stems: { name: string; clip: Omit<Clip, "id" | "trackId"> }[]) => boolean;
   /** Crea un clip MIDI vacío (para dibujar notas en el piano roll). */
   addMidiClip: (trackId: string, start: number, duration: number) => string;
   openPianoRoll: (clipId: string | null) => void;
@@ -414,6 +419,28 @@ export const useProject = create<ProjectState>((set, get) => ({
     })),
 
   addClip: (clip) => set((s) => ({ clips: [...s.clips, clip] })),
+  addStems: (sourceClipId, stems) => {
+    const { clips, tracks } = get();
+    const source = clips.find((c) => c.id === sourceClipId);
+    if (!source) return false;
+    get().checkpoint();
+    const added = stems.map((stem, i) => {
+      const t = {
+        ...track(crypto.randomUUID(), stem.name, TRACK_COLORS[(tracks.length + i) % TRACK_COLORS.length]),
+        armed: false,
+        out: tracks.find((x) => x.id === source.trackId)?.out,
+      };
+      return { track: t, clip: { ...stem.clip, id: crypto.randomUUID(), trackId: t.id } };
+    });
+    const alone = !clips.some((c) => c.trackId === source.trackId && c.id !== source.id);
+    set((s) => {
+      const at = s.tracks.findIndex((t) => t.id === source.trackId) + 1;
+      const next = s.tracks.map((t) => (alone && t.id === source.trackId ? { ...t, muted: true } : t));
+      next.splice(at, 0, ...added.map((a) => a.track));
+      return { tracks: next, clips: [...s.clips, ...added.map((a) => a.clip)] };
+    });
+    return alone;
+  },
   addMidiClip: (trackId, start, duration) => {
     get().checkpoint();
     const id = crypto.randomUUID();

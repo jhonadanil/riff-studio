@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookmarkPlus, ChevronDown, ClipboardPaste, Headphones, Music2, Pencil, Plus, Repeat, Trash2, X } from "lucide-react";
+import { BookmarkPlus, ChevronDown, ClipboardPaste, Volume2, Music2, Pencil, Plus, Repeat, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,6 +26,7 @@ import {
 import { addTrackFromPreset, deleteTrackPreset, saveTrackPreset, useTrackPresets } from "@/store/trackPresets";
 import { barSeconds, gridSeconds, hasClipboard, snapTime, useProject, type AutoParam, type Track } from "@/store/project";
 import * as engine from "@/audio/engine";
+import { ListenButton } from "./ListenButton";
 import { useInput } from "@/audio/input";
 import { subscribeLevels } from "@/audio/levels";
 import { cn } from "@/lib/utils";
@@ -108,7 +109,7 @@ export function TrackList() {
   }, []);
 
   return (
-    <div ref={scrollRef} className="keep-dark relative h-full overflow-auto bg-background text-foreground" aria-label="Línea de tiempo">
+    <div ref={scrollRef} className="relative h-full overflow-auto bg-background text-foreground" aria-label="Línea de tiempo">
       {/* overflow-clip: nada (cursor, clips arrastrados) puede agrandar el área de scroll */}
       <div className="relative min-w-full overflow-clip" style={{ width: HEADER_W + timelineW }}>
         {/* Regla */}
@@ -391,6 +392,7 @@ function TrackHeader({ track: t, canDelete }: { track: Track; canDelete: boolean
           >
             R
           </Button>
+          {kind === "midi" && <ListenButton trackId={t.id} />}
           {kind === "audio" && (
             <Button
               size="icon-xs"
@@ -401,7 +403,7 @@ function TrackHeader({ track: t, canDelete }: { track: Track; canDelete: boolean
               title="Escucharte al tocar (con los plugins de esta pista)"
               aria-pressed={monitoring}
             >
-              <Headphones />
+              <Volume2 />
             </Button>
           )}
           <TrackPluginsButton track={t} />

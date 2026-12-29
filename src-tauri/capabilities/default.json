@@ -17,6 +17,7 @@
     },
     "dialog:default",
     "fs:default",
+    {"identifier":"fs:allow-copy-file","allow":[{"path":"**/*.mp4"}]},
     {
       "identifier": "fs:allow-read-file",
       "allow": [{ "path": "**" }]

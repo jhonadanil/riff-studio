@@ -89,6 +89,11 @@ export function addRecordedBuffer(audio: AudioBuffer) {
   return bufferId;
 }
 
+/** El audio decodificado de un buffer. */
+export function getAudio(bufferId: string) {
+  return buffers.get(bufferId)?.get();
+}
+
 export function hasBuffer(bufferId: string) {
   return buffers.has(bufferId);
 }

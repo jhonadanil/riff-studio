@@ -3,7 +3,12 @@
  * (como los audios del motor). Al guardar se escriben en la carpeta Video/ del proyecto.
  */
 
-type Entry = { blob: Blob; ext: string };
+type Entry = { ext: string } & ({blob:Blob; path?:undefined} | {path:string; blob?:undefined});
+
+export function addDiskVideo(path:string,id:string=crypto.randomUUID()){
+  videos.set(id,{path,ext:"mp4"});
+  return id;
+}
 
 const videos = new Map<string, Entry>();
 

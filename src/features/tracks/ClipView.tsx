@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { create } from "zustand";
-import { Clapperboard, Copy, CopyPlus, Gauge, Music2, Scissors, Trash2, Waves } from "lucide-react";
+import { Clapperboard, Copy, CopyPlus, Gauge, Music2, Scissors, Split, Trash2, Waves } from "lucide-react";
 import { toast } from "sonner";
 import {
   ContextMenu,
@@ -20,6 +20,7 @@ import { clipPeak, getPeaks, position } from "@/audio/engine";
 import { exportTake, hasTakeVideo } from "@/video/exportTake";
 import { snapTime, useProject, type Clip, type MidiNote } from "@/store/project";
 import { cn } from "@/lib/utils";
+import { separateStems } from "./separateStems";
 
 export const TRACK_H = 80; // alto de una pista (h-20)
 const MIN_CLIP_SEC = 0.05;
@@ -307,6 +308,10 @@ export function ClipView({ clip, color, pxPerSec }: Props) {
         {!clip.midi && (
           <>
             <ContextMenuSeparator />
+            <ContextMenuItem onSelect={() => void separateStems(clip)}>
+              <Split />
+              Separar en pistas (voz, batería, bajo, resto)
+            </ContextMenuItem>
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <Gauge />
@@ -378,7 +383,8 @@ function MidiNotes({ notes, color, duration, style }: { notes: MidiNote[]; color
   const top = hi + (rows - (hi - lo + 1)) / 2;
   return (
     <svg
-      className="absolute inset-y-0"
+      // Con la altura puesta: un SVG no se estira solo con inset-y-0 y las notas quedaban fuera de la vista
+      className="absolute inset-y-0 h-full"
       style={style}
       viewBox={`0 0 ${duration} ${rows}`}
       preserveAspectRatio="none"

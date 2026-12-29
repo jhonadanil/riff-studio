@@ -28,13 +28,15 @@ type Active = {
   mime: string;
   /** Instante (AudioContext, s) en que el grabador empezó de verdad a capturar. */
   startedAt: number;
+  /** Giro que tenía la cámara al empezar la toma. */
+  rotate: number;
   failed: boolean;
   stopped: Promise<void>;
 };
 
 let active: Active | null = null;
 
-export type FinishedVideo = { id: string; startedAt: number };
+export type FinishedVideo = { id: string; startedAt: number; rotate: number };
 
 /** Empieza a grabar la imagen si la cámara está encendida. No falla nunca: grabar el audio es lo importante. */
 export function beginVideo() {
@@ -50,6 +52,7 @@ export function beginVideo() {
       chunks: [],
       mime: rec.mimeType || mime || "video/webm",
       startedAt: Tone.getContext().currentTime,
+      rotate: useCamera.getState().rotate,
       failed: false,
       stopped: Promise.resolve(),
     };
@@ -93,7 +96,7 @@ export async function finishVideo(): Promise<FinishedVideo | null> {
     return null;
   }
   const blob = new Blob(a.chunks, { type: a.mime.split(";")[0] });
-  return { id: addVideo(blob, blob.type === "video/mp4" ? "mp4" : "webm"), startedAt: a.startedAt };
+  return { id: addVideo(blob, blob.type === "video/mp4" ? "mp4" : "webm"), startedAt: a.startedAt, rotate: a.rotate };
 }
 
 /** Descarta lo grabado (grabación cancelada). */

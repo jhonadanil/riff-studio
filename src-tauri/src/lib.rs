@@ -1,7 +1,10 @@
+mod ai;
 mod audio;
 mod logfile;
 mod midi;
 mod plugins;
+mod stems;
+mod synccam;
 
 /// Muestra el archivo de registro en el explorador.
 #[tauri::command]
@@ -12,10 +15,11 @@ fn open_logs() -> Result<(), String> {
 
 /// Une imagen y audio ya alineados en un solo archivo con ffmpeg. Si se pasa `start` y `duration` (s),
 /// recorta la imagen a ese tramo (hay que recodificarla para cortar en el fotograma exacto); si no,
-/// copia la imagen sin recodificar.
+/// copia la imagen sin recodificar. `rotate` (90, 180 o 270, en el sentido del reloj) la gira, y
+/// también obliga a recodificar.
 /// Devuelve Err("no-ffmpeg") si ffmpeg no está instalado.
 #[tauri::command]
-async fn mux_take(video: String, audio: String, out: String, start: Option<f64>, duration: Option<f64>) -> Result<(), String> {
+async fn mux_take(video: String, audio: String, out: String, start: Option<f64>, duration: Option<f64>, rotate: Option<u32>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let webm = out.to_ascii_lowercase().ends_with(".webm");
         // El ffmpeg que viaja con la app (junto al ejecutable); si no está, el del PATH
@@ -25,7 +29,13 @@ async fn mux_take(video: String, audio: String, out: String, start: Option<f64>,
             .filter(|p| p.exists());
         let mut cmd = std::process::Command::new(bundled.unwrap_or_else(|| "ffmpeg".into()));
         cmd.args(["-y", "-v", "error"]);
-        let trim = start.is_some() || duration.is_some();
+        let turn = match rotate {
+            Some(90) => Some("transpose=1"),
+            Some(180) => Some("hflip,vflip"),
+            Some(270) => Some("transpose=2"),
+            _ => None,
+        };
+        let encode = start.is_some() || duration.is_some() || turn.is_some();
         if let Some(s) = start {
             cmd.args(["-ss", &format!("{s:.4}")]);
         }
@@ -33,7 +43,10 @@ async fn mux_take(video: String, audio: String, out: String, start: Option<f64>,
             cmd.args(["-t", &format!("{d:.4}")]);
         }
         cmd.args(["-i", &video, "-i", &audio, "-map", "0:v:0", "-map", "1:a:0"]);
-        if !trim {
+        if let Some(filter) = turn {
+            cmd.args(["-vf", filter]);
+        }
+        if !encode {
             cmd.args(["-c:v", "copy"]);
         } else if webm {
             cmd.args(["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "28", "-deadline", "realtime", "-cpu-used", "8"]);
@@ -77,6 +90,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(audio::Engine::default())
         .manage(midi::Midi::default())
+        .manage(stems::Stems::default())
+        .manage(synccam::Sony::default())
         .setup(|app| {
             use tauri::Manager;
             if let Ok(dir) = app.path().app_log_dir() {
@@ -88,6 +103,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            synccam::sony_open,
+            synccam::sony_signal,
             audio::audio_hosts,
             audio::audio_devices,
             audio::audio_start,
@@ -118,6 +135,15 @@ pub fn run() {
             plugins::plugin_rate,
             plugins::plugin_process,
             plugins::track_set_audio,
+            stems::stems_model_ready,
+            stems::stems_download,
+            stems::stems_separate,
+            stems::stems_cancel,
+            ai::ai_models,
+            ai::ai_chat,
+            ai::ai_has_key,
+            ai::ai_set_key,
+            plugins::plugin_set_params,
             open_logs,
             mux_take,
             plugins::plugin_set_inputs,

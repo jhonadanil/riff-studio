@@ -1,3 +1,4 @@
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,7 @@ import { useProject } from "@/store/project";
 import * as engine from "@/audio/engine";
 import { getVideo } from "@/video/videoStore";
 import { takeClipAt, toggleTakeVideo, videoTimeAt } from "@/video/takePlayback";
+import { rotatedStyle } from "@/video/camera";
 
 const RATIO = 16 / 9;
 const BAR_H = 32;
@@ -26,7 +28,7 @@ function fit(win: Win): Win {
   };
 }
 
-/** Abajo a la izquierda: la cámara en directo vive abajo a la derecha. */
+/** Abajo a la izquierda, lejos de la barra lateral. */
 const defaultWin = (): Win => fit({ w: DEFAULT_W, x: MARGIN, y: window.innerHeight - heightOf(DEFAULT_W) - MARGIN });
 
 /**
@@ -49,7 +51,7 @@ export function TakeVideoPanel() {
       const v = getVideo(id);
       if (!v) return false;
       if (shown.current) URL.revokeObjectURL(shown.current.url);
-      const url = URL.createObjectURL(v.blob);
+      const url = v.path!==undefined ? convertFileSrc(v.path) : URL.createObjectURL(v.blob);
       shown.current = { id, url };
       el.src = url;
       return true;
@@ -66,6 +68,8 @@ export function TakeVideoPanel() {
         return;
       }
       setHasImage((h) => (h ? h : true));
+      // Cada toma se ve con el giro con el que se grabó
+      Object.assign(el.style, rotatedStyle(clip.video.rotate ?? 0, RATIO));
       if (s.isPlaying) {
         // Reproduciendo: dejar correr y solo corregir si se desvía o si cambió de trozo
         if (el.paused || Math.abs(el.currentTime - vt) > 0.25) el.currentTime = vt;
@@ -133,7 +137,7 @@ export function TakeVideoPanel() {
           <X />
         </Button>
       </div>
-      <div className="relative min-h-0 flex-1 bg-black">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
         {/* Sin imagen en este punto: se oculta el último fotograma, que se queda pegado al pausar */}
         <video ref={video} muted playsInline className={`size-full object-contain ${hasImage ? "" : "invisible"}`} />
         {!hasImage && (

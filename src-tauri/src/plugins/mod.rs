@@ -147,6 +147,7 @@ enum Cmd {
     List(String, Reply<Vec<SlotInfo>>),
     Move(u32, i32, Reply<()>),
     Bypass(u32, bool, Reply<()>),
+    SetParams(u32, Vec<(String, f64)>, Reply<()>),
     Prune(Vec<String>, Reply<()>),
     Snapshot(Reply<HashMap<String, Vec<Saved>>>),
     Restore(HashMap<String, Vec<Saved>>, Reply<Vec<String>>),
@@ -266,6 +267,9 @@ impl Worker {
                 }
                 let _ = r.send(Ok(()));
             }
+            Cmd::SetParams(id, values, r) => {
+                let _ = r.send(self.set_params(id, &values));
+            }
             Cmd::Prune(keep, r) => {
                 let gone: Vec<u32> = self.entries.iter().filter(|e| !keep.contains(&e.track)).map(|e| e.info.id).collect();
                 for id in gone {
@@ -380,6 +384,18 @@ impl Worker {
             .push(Slot { id, instrument, plugin: plugin.clone(), bypass: bypass.clone() });
         self.entries.push(Entry { track: track.to_string(), info: info.clone(), plugin, bypass, window: None });
         Ok(info)
+    }
+
+    /// Mueve mandos de un plugin por su nombre (valores de 0 a 1).
+    fn set_params(&mut self, id: u32, values: &[(String, f64)]) -> Result<(), String> {
+        let entry = self.entries.iter().find(|e| e.info.id == id).ok_or("El plugin ya no está")?;
+        let mut plugin = entry.plugin.lock().map_err(|_| "El plugin no responde".to_string())?;
+        let params = plugin.get_parameters().map_err(|e| e.to_string())?;
+        for (name, value) in values {
+            let param = params.iter().find(|p| &p.name == name).ok_or_else(|| format!("El plugin no tiene el mando «{name}»"))?;
+            plugin.set_parameter(param.id, value.clamp(0.0, 1.0)).map_err(|e| e.to_string())?;
+        }
+        Ok(())
     }
 
     /// Los plugins de una pista, en orden.
@@ -611,6 +627,11 @@ pub fn plugin_move(host: tauri::State<'_, PluginHost>, id: u32, dir: i32) -> Res
 #[tauri::command(async)]
 pub fn plugin_bypass(host: tauri::State<'_, PluginHost>, id: u32, on: bool) -> Result<(), String> {
     host.call(|r| Cmd::Bypass(id, on, r))
+}
+
+#[tauri::command(async)]
+pub fn plugin_set_params(host: tauri::State<'_, PluginHost>, id: u32, values: Vec<(String, f64)>) -> Result<(), String> {
+    host.call(|r| Cmd::SetParams(id, values, r))
 }
 
 /// Quita los plugins de las pistas que ya no existen.

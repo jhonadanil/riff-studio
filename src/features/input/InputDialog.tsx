@@ -1,4 +1,4 @@
-import { AudioLines, Headphones, RotateCw, TriangleAlert } from "lucide-react";
+import { AudioLines, RotateCw, TriangleAlert, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -31,7 +31,7 @@ export function InputButton() {
             onClick={() => setPanelOpen(true)}
             aria-label={label}
           >
-            {status === "error" ? <TriangleAlert /> : monitored.length ? <Headphones /> : <AudioLines />}
+            {status === "error" ? <TriangleAlert /> : monitored.length ? <Volume2 /> : <AudioLines />}
             {(status === "open" || nativeMonitor) && <InputMeter className="w-16" />}
           </Button>
         </TooltipTrigger>
@@ -173,7 +173,7 @@ function InputTab() {
       </details>
 
       <p className="flex items-start gap-2 rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
-        <Headphones className="mt-px size-3.5 shrink-0" />
+        <Volume2 className="mt-px size-3.5 shrink-0" />
         Para oírte al tocar, pulsa los auriculares de la pista (los instrumentos suenan con solo armarla). Usa
         auriculares si grabas con micro; los de la barra silencian el monitor.
       </p>
